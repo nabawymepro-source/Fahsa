@@ -115,6 +115,27 @@ insert into public.results (booking_id, member_id, file_path, uploaded_by)
 select pg_temp.check(true, 'lab: can upload a result for its own checked-in booking');
 reset role;
 
+-- 7b. Lab dashboard: reception lookup shows the patient, completion requires a result.
+select pg_temp.act_as('33333333-3333-3333-3333-333333333333');
+select pg_temp.check((select member_name from public.lab_find_voucher((select code from a_booking))) = 'أحمد',
+  'lab: voucher lookup shows the patient name');
+select pg_temp.check((select count(*) from public.family_members where owner_id <> auth.uid()) = 1, 'lab: sees only the member of its own booking (besides its own family)');
+select pg_temp.check((select status::text from public.complete_booking((select id from a_booking))) = 'completed',
+  'lab: completes the booking after uploading the result');
+update public.lab_prices set price_egp = 175 where lab_id = '00000000-0000-0000-0000-00000000000a' and test_id = (select id from public.tests where code = 'CBC');
+select pg_temp.check((select price_egp from public.lab_prices where lab_id = '00000000-0000-0000-0000-00000000000a' and test_id = (select id from public.tests where code = 'CBC')) = 175,
+  'lab: can update its own prices');
+update public.lab_prices set price_egp = 1 where lab_id = '00000000-0000-0000-0000-00000000000b';
+reset role;
+select pg_temp.check((select min(price_egp) from public.lab_prices where lab_id = '00000000-0000-0000-0000-00000000000b') > 1,
+  'lab: cannot change another lab''s prices');
+
+-- 7c. A customer cannot use the lab functions.
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+select pg_temp.check((select count(*) from public.lab_find_voucher((select code from a_booking))) = 0,
+  'customer B: voucher lookup returns nothing');
+reset role;
+
 -- 8. Customer sees the result; customer B does not.
 select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
 select pg_temp.check((select count(*) from public.results) = 1, 'customer A: sees the result');

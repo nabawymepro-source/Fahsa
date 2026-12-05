@@ -6,6 +6,7 @@ The final price for lab tests and scans, before you leave the house. Families co
 
 ```
 apps/mobile/          Family app (Expo SDK 58 + expo-router, Arabic RTL)
+apps/lab-web/         Lab dashboard (Vite + React): reception, bookings and results, prices
 supabase/migrations/  Database schema, RLS, and RPCs (one Supabase project for every app)
 supabase/seed.sql     Sample data for development only (not real prices)
 supabase/tests/       RLS and booking-flow tests
@@ -36,6 +37,26 @@ npx expo start
 5. Put `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` in `apps/mobile/.env`.
 
 > Never put the `service_role` key in the app or the repo.
+
+## Lab dashboard
+
+```bash
+cd apps/lab-web
+npm install
+cp .env.example .env    # without keys it runs in demo mode
+npm run dev
+```
+
+- **Reception:** a handheld QR scanner types the code straight into the field (or use the camera on Chrome). The patient's name and tests appear, and the receptionist confirms arrival.
+- **Bookings:** paid bookings only. Upload the result as a PDF or image, and the booking closes automatically.
+- **Prices:** edit the final price and result time, or pause a test.
+
+**Creating a lab staff account (until the admin dashboard exists):** create the user in Supabase Auth (email + password), then:
+
+```sql
+update profiles set role = 'lab_staff' where id = '<user_id>';
+insert into lab_staff (lab_id, user_id) values ('<lab_id>', '<user_id>');
+```
 
 ## Tests
 
