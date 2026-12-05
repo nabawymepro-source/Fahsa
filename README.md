@@ -12,7 +12,7 @@ supabase/seed.sql     Sample data for development only (not real prices)
 supabase/tests/       RLS and booking-flow tests
 ```
 
-One Supabase project serves the family app, the lab dashboard (next), and the admin dashboard (next). Each user has a role in `profiles.role` (`customer` | `lab_staff` | `admin`), and RLS decides who can see what:
+One Supabase project serves the family app, the lab dashboard, and the admin dashboard (next). Each user has a role in `profiles.role` (`customer` | `lab_staff` | `admin`), and RLS decides who can see what:
 
 - **Prices are computed on the server only** (`create_booking`); the client never sends a price.
 - A lab only sees **paid** bookings for its own branches, and checks in the voucher via `check_in_voucher`.
@@ -33,7 +33,7 @@ npx expo start
 1. Create a new Supabase project (separate from TEBNORA, because the health data needs its own license).
 2. Run `supabase/migrations/*.sql` in order, and `seed.sql` only in the dev environment.
 3. Turn on Phone Auth (SMS) in Authentication → Providers.
-4. Create a private storage bucket named `results`.
+4. The private `results` storage bucket is created by the second migration (check that it exists).
 5. Put `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` in `apps/mobile/.env`.
 
 > Never put the `service_role` key in the app or the repo.
