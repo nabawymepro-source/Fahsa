@@ -18,7 +18,7 @@ export type AdminBooking = {
 export type Lab = { id: string; name_ar: string; kind: 'lab' | 'radiology' | 'both'; area_id: string; address_ar: string | null; phone: string | null; hours_ar: string | null; home_visit: boolean; commission_pct: number; active: boolean };
 export type Area = { id: string; name_ar: string; active: boolean };
 export type Staff = { user_id: string; email: string; lab_id: string; lab_name: string };
-export type SettlementRow = { lab_id: string; lab_name: string; bookings: number; gross_egp: number; commission_egp: number; payable_egp: number };
+export type SettlementRow = { lab_id: string; lab_name: string; bookings: number; gross_egp: number; commission_egp: number; payable_egp: number; paid_out_egp: number };
 export type Overview = { pending: number; paidNotVisited: number; today: number; monthGross: number; monthCommission: number };
 
 function friendly(msg: string): string {
@@ -27,6 +27,7 @@ function friendly(msg: string): string {
   if (msg.includes('not_refundable')) return 'الحجز ده مش ملغي بعد الدفع.';
   if (msg.includes('user_not_found')) return 'مفيش حساب بالإيميل ده. اعمله الأول من Supabase Auth.';
   if (msg.includes('lab_not_found')) return 'المعمل مش موجود.';
+  if (msg.includes('reference_required')) return 'اكتب رقم التحويل البنكي.';
   if (msg.includes('Invalid login')) return 'الإيميل أو كلمة السر غلط.';
   return 'حصلت مشكلة. جرّب تاني بعد شوية.';
 }
@@ -52,6 +53,7 @@ let dBookings: AdminBooking[] = [
 ];
 let dStaff: Staff[] = [{ user_id: 'u1', email: 'reception@lab-a.example', lab_id: 'lab-a', lab_name: 'معمل (أ) – مثال' }];
 let demoIn = false;
+let demoPaidOut = 0;
 
 // ───────── auth ─────────
 export async function currentSession() {
@@ -104,7 +106,6 @@ export async function markRefunded(id: string, ref: string) {
 }
 
 export async function overview(): Promise<Overview> {
-  const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
   const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
   if (isDemo) {
     const done = dBookings.filter((b) => b.status === 'checked_in' || b.status === 'completed');
@@ -116,12 +117,12 @@ export async function overview(): Promise<Overview> {
       monthCommission: Math.round(done.reduce((a, b) => a + b.total_egp * 0.12, 0)),
     };
   }
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  const cairo = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
   const [p, v, d, s] = await Promise.all([
     supabase!.from('bookings').select('id', { count: 'exact', head: true }).eq('status', 'pending_payment'),
     supabase!.from('bookings').select('id', { count: 'exact', head: true }).eq('status', 'paid'),
     supabase!.from('bookings').select('id', { count: 'exact', head: true }).gte('created_at', dayStart.toISOString()),
-    supabase!.rpc('admin_settlement', { p_from: iso(monthStart), p_to: iso(new Date()) }),
+    supabase!.rpc('admin_settlement', { p_from: `${cairo.slice(0, 8)}01`, p_to: cairo }),
   ]);
   fail(p.error); fail(v.error); fail(d.error); fail(s.error);
   const rows = (s.data ?? []) as SettlementRow[];
@@ -195,10 +196,18 @@ export async function unlinkStaff(userId: string, labId: string) {
 export async function settlement(from: string, to: string): Promise<SettlementRow[]> {
   if (isDemo) {
     return [
-      { lab_id: 'lab-a', lab_name: 'معمل (أ) – مثال', bookings: 2, gross_egp: 660, commission_egp: 79, payable_egp: 581 },
+      { lab_id: 'lab-a', lab_name: 'معمل (أ) – مثال', bookings: 2, gross_egp: 660, commission_egp: 79, payable_egp: 581, paid_out_egp: demoPaidOut },
     ];
   }
   const { data, error } = await supabase!.rpc('admin_settlement', { p_from: from, p_to: to });
   fail(error);
-  return ((data ?? []) as any[]).map((r) => ({ ...r, bookings: Number(r.bookings), gross_egp: Number(r.gross_egp), commission_egp: Number(r.commission_egp), payable_egp: Number(r.payable_egp) }));
+  return ((data ?? []) as any[]).map((r) => ({ ...r, bookings: Number(r.bookings), gross_egp: Number(r.gross_egp), commission_egp: Number(r.commission_egp), payable_egp: Number(r.payable_egp), paid_out_egp: Number(r.paid_out_egp) }));
+}
+
+export async function recordPayout(labId: string, from: string, to: string, amount: number, ref: string) {
+  if (!ref.trim()) throw new Error('اكتب رقم التحويل البنكي.');
+  if (!(amount > 0)) throw new Error('المبلغ لازم يكون أكبر من صفر.');
+  if (isDemo) { demoPaidOut += amount; return; }
+  const { error } = await supabase!.rpc('admin_record_payout', { p_lab: labId, p_from: from, p_to: to, p_amount: amount, p_ref: ref.trim() });
+  fail(error);
 }

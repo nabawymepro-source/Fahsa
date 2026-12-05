@@ -1,7 +1,7 @@
 // Single data API for the app. With Supabase keys it talks to the real backend (RLS + RPCs in
 // supabase/migrations); without keys it runs on in-memory sample data so the UI can be previewed.
 import { isDemo, supabase } from './supabase';
-import type { Booking, LabItem, LabQuote, Member, PaymentMethod, Relation, Test } from './types';
+import type { AppNotification, Booking, LabItem, LabQuote, Member, PaymentMethod, Relation, ResultItem, Test } from './types';
 
 export const AREA = 'nasr_city';
 
@@ -200,5 +200,55 @@ export async function cancelBooking(id: string) {
     return;
   }
   const { error } = await supabase!.rpc('cancel_booking', { p_booking: id });
+  fail(error);
+}
+
+// ───────────────────────── results & notifications ─────────────────────────
+let demoResults: ResultItem[] = [
+  { id: 'r-demo', created_at: new Date(Date.now() - 5 * 86_400_000).toISOString(), member_id: 'm-self', file_path: null, code: 'FH-0999', lab_name: 'معمل (أ) – مثال', tests: ['فيتامين د'] },
+];
+let demoNotifications: AppNotification[] = [
+  { id: 'n-demo', kind: 'result_ready', title_ar: 'نتيجة أنا جاهزة', body_ar: 'افتح ملف العيلة عشان تشوفها أو تبعتها للدكتور.', booking_id: null, read_at: null, created_at: new Date().toISOString() },
+];
+
+export async function listResults(): Promise<ResultItem[]> {
+  if (isDemo) return demoResults;
+  const { data, error } = await supabase!
+    .from('results')
+    .select('id, created_at, member_id, file_path, booking:bookings(code, lab:labs(name_ar), items:booking_items(test:tests(name_ar)))')
+    .order('created_at', { ascending: false });
+  fail(error);
+  return (data ?? []).map((r: any) => ({
+    id: r.id,
+    created_at: r.created_at,
+    member_id: r.member_id,
+    file_path: r.file_path,
+    code: r.booking?.code ?? '',
+    lab_name: r.booking?.lab?.name_ar ?? '',
+    tests: (r.booking?.items ?? []).map((i: any) => i.test.name_ar),
+  }));
+}
+
+/** Short-lived link to the result file (the bucket is private). */
+export async function resultUrl(filePath: string | null): Promise<string> {
+  if (isDemo || !filePath) throw new Error('ده مثال توضيحي، مفيش ملف حقيقي.');
+  const { data, error } = await supabase!.storage.from('results').createSignedUrl(filePath, 60 * 10);
+  fail(error);
+  return data!.signedUrl;
+}
+
+export async function listNotifications(): Promise<AppNotification[]> {
+  if (isDemo) return demoNotifications;
+  const { data, error } = await supabase!.from('notifications').select('*').order('created_at', { ascending: false }).limit(30);
+  fail(error);
+  return (data ?? []) as AppNotification[];
+}
+
+export async function markNotificationsRead() {
+  if (isDemo) {
+    demoNotifications = demoNotifications.map((n) => ({ ...n, read_at: n.read_at ?? new Date().toISOString() }));
+    return;
+  }
+  const { error } = await supabase!.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null);
   fail(error);
 }

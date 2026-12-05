@@ -74,15 +74,25 @@ npm run dev
 update profiles set role = 'admin' where id = '<your_user_id>';
 ```
 
+## Notifications, expiry, and payouts
+
+- **Notifications:** the customer gets an in-app notification when the payment is confirmed, when the result is ready, and when an unpaid booking expires. They appear on the home screen of the app.
+- **Expiry of unpaid bookings:** after 24 hours `expire_unpaid_bookings()` cancels them. Turn on `pg_cron` in Supabase › Database › Extensions **before** running the fourth migration, and it will run every hour on its own.
+- **Payouts to labs:** after the bank transfer, record its number under Settlements, and the lab's row shows «اتسوّت». Settlements are calculated in Cairo time.
+
 ## Tests
 
 ```bash
 # The database (on any local Postgres 16, no Docker needed)
 PGHOST=... PGPORT=... PGUSER=postgres ./supabase/tests/run-local.sh
 
-# The app
+# The apps
 cd apps/mobile && npx tsc --noEmit
+cd apps/lab-web && npm run lint && npm run build
+cd apps/admin-web && npm run lint && npm run build
 ```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs all of this on every push.
 
 ## Design
 

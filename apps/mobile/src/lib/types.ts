@@ -64,3 +64,23 @@ export const STATUS_AR: Record<BookingStatus, string> = {
   cancelled: 'اتلغى',
   refunded: 'الفلوس رجعت',
 };
+
+export type ResultItem = {
+  id: string;
+  created_at: string;
+  member_id: string;
+  file_path: string | null;
+  code: string;
+  lab_name: string;
+  tests: string[];
+};
+
+export type AppNotification = {
+  id: string;
+  kind: 'result_ready' | 'payment_confirmed' | 'booking_expired' | string;
+  title_ar: string;
+  body_ar: string | null;
+  booking_id: string | null;
+  read_at: string | null;
+  created_at: string;
+};

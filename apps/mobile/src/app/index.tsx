@@ -4,6 +4,7 @@ import { Pressable, TextInput, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { BottomNav } from '@/components/bottom-nav';
+import { NoticeBanner } from '@/components/notice';
 import { Button, ErrorNote, Footer, Row, Screen, Txt } from '@/components/ui';
 import { listTests } from '@/lib/api';
 import { egp } from '@/lib/format';
@@ -51,6 +52,8 @@ export default function SearchScreen() {
             <Txt variant="small" style={{ color: colors.ink2 }}>مدينة نصر</Txt>
           </View>
         </Row>
+
+        <NoticeBanner />
 
         <Txt variant="title" style={{ fontSize: 28, lineHeight: 38 }}>محتاج تعمل إيه؟</Txt>
 

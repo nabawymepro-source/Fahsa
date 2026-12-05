@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  database:
+    name: Database schema + RLS tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run migrations, seed, and RLS tests
+        run: ./supabase/tests/run-local.sh
+
+  apps:
+    name: Typecheck and build apps
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Mobile (Expo) — typecheck
+        working-directory: apps/mobile
+        run: npm ci && npx tsc --noEmit
+      - name: Lab dashboard — lint + build
+        working-directory: apps/lab-web
+        run: npm ci && npm run lint && npm run build
+      - name: Admin dashboard — lint + build
+        working-directory: apps/admin-web
+        run: npm ci && npm run lint && npm run build

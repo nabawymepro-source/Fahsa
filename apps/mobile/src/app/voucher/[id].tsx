@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { BackHeader, Button, ErrorNote, Row, Screen, Txt } from '@/components/ui';
-import { getBooking } from '@/lib/api';
+import { cancelBooking, getBooking } from '@/lib/api';
 import { egp } from '@/lib/format';
 import { STATUS_AR, type Booking } from '@/lib/types';
 import { colors, fonts } from '@/theme';
@@ -19,6 +19,32 @@ export default function VoucherScreen() {
   }, [id]);
 
   const paid = b && b.status !== 'pending_payment';
+  const cancellable = b && (b.status === 'pending_payment' || b.status === 'paid');
+  const [cancelling, setCancelling] = useState(false);
+
+  async function doCancel() {
+    setCancelling(true);
+    try {
+      await cancelBooking(id);
+      setB(await getBooking(id));
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setCancelling(false);
+    }
+  }
+
+  function askCancel() {
+    const msg = b?.status === 'paid' ? 'فلوسك هترجعلك كاملة على نفس الوسيلة خلال ٤٨ ساعة.' : 'الحجز هيتلغى، ومفيش فلوس اتدفعت.';
+    if (Platform.OS === 'web') {
+      if (window.confirm(`تلغي الحجز؟ ${msg}`)) doCancel();
+      return;
+    }
+    Alert.alert('تلغي الحجز؟', msg, [
+      { text: 'لأ', style: 'cancel' },
+      { text: 'ألغي الحجز', style: 'destructive', onPress: doCancel },
+    ]);
+  }
   const prep = b?.items.map((i) => i.prep_ar).find(Boolean) ?? 'مفيش تحضير';
 
   return (
@@ -27,12 +53,14 @@ export default function VoucherScreen() {
         <BackHeader dark />
         {b ? (
           <Row gap={6}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: paid ? colors.mintGlow : colors.apricot }} />
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: paid && b.status !== 'cancelled' && b.status !== 'refunded' ? colors.mintGlow : colors.apricot }} />
             <Txt variant="small" style={{ color: colors.onInkMuted }}>{STATUS_AR[b.status]}</Txt>
           </Row>
         ) : null}
       </Row>
-      <Txt variant="title" style={{ color: '#fff' }}>{paid ? 'قسيمتك جاهزة' : 'حجزك اتسجّل'}</Txt>
+      <Txt variant="title" style={{ color: '#fff' }}>
+        {b?.status === 'cancelled' || b?.status === 'refunded' ? 'الحجز اتلغى' : paid ? 'قسيمتك جاهزة' : 'حجزك اتسجّل'}
+      </Txt>
       {error ? <ErrorNote message={error} /> : null}
       {!b && !error ? <ActivityIndicator color={colors.mintGlow} /> : null}
 
@@ -56,7 +84,11 @@ export default function VoucherScreen() {
           </View>
           <View style={{ height: 2, marginHorizontal: 24, borderTopWidth: 2, borderStyle: 'dashed', borderTopColor: colors.line }} />
           <View style={{ padding: 22, alignItems: 'center', gap: 12 }}>
-            {paid ? (
+            {b.status === 'cancelled' || b.status === 'refunded' ? (
+              <Txt variant="small" style={{ textAlign: 'center' }}>
+                {b.status === 'refunded' ? 'الفلوس رجعتلك.' : 'لو كنت دفعت، فلوسك هترجعلك كاملة خلال ٤٨ ساعة.'}
+              </Txt>
+            ) : paid ? (
               <>
                 <QRCode value={b.code} size={168} color={colors.ink} backgroundColor="#fff" />
                 <Txt variant="small" style={{ textAlign: 'center' }}>قدّم القسيمة دي في الاستقبال</Txt>
@@ -74,6 +106,11 @@ export default function VoucherScreen() {
         </View>
       ) : null}
 
+      {cancellable ? (
+        <Txt variant="small" onPress={askCancel} style={{ color: colors.onInkMuted, textAlign: 'center', textDecorationLine: 'underline' }}>
+          {cancelling ? 'بيتلغى…' : 'إلغاء الحجز'}
+        </Txt>
+      ) : null}
       <Row>
         <Button kind="dark" style={{ flex: 1, backgroundColor: colors.inkSurface }} label="حجوزاتي" onPress={() => router.replace('/bookings')} />
         <Button style={{ flex: 1 }} label="ملف العيلة" onPress={() => router.replace('/family')} />

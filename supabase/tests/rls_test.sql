@@ -162,11 +162,11 @@ select pg_temp.check(public.admin_link_staff('New-Staff@lab.test', '00000000-000
   'admin: links a staff account by email (case-insensitive)');
 select pg_temp.check((select count(*) from public.admin_list_staff() where email = 'new-staff@lab.test') = 1, 'admin: staff list shows emails');
 select pg_temp.check((select role::text from public.profiles where id = '55555555-5555-5555-5555-555555555555') = 'lab_staff', 'admin: linked user becomes lab_staff');
-select pg_temp.check((select bookings from public.admin_settlement(current_date - 1, current_date) where lab_id = '00000000-0000-0000-0000-00000000000a') = 1,
+select pg_temp.check((select bookings from public.admin_settlement(current_date - 1, current_date + 1) where lab_id = '00000000-0000-0000-0000-00000000000a') = 1,
   'admin: settlement counts the checked-in booking');
-select pg_temp.check((select commission_egp from public.admin_settlement(current_date - 1, current_date) where lab_id = '00000000-0000-0000-0000-00000000000a') = 74,
+select pg_temp.check((select commission_egp from public.admin_settlement(current_date - 1, current_date + 1) where lab_id = '00000000-0000-0000-0000-00000000000a') = 74,
   'admin: commission = 12% of 620 = 74 (rounded)');
-select pg_temp.check((select payable_egp from public.admin_settlement(current_date - 1, current_date) where lab_id = '00000000-0000-0000-0000-00000000000a') = 546,
+select pg_temp.check((select payable_egp from public.admin_settlement(current_date - 1, current_date + 1) where lab_id = '00000000-0000-0000-0000-00000000000a') = 546,
   'admin: lab is owed 620 - 74 = 546');
 select public.admin_unlink_staff('55555555-5555-5555-5555-555555555555', '00000000-0000-0000-0000-00000000000b');
 select pg_temp.check((select role::text from public.profiles where id = '55555555-5555-5555-5555-555555555555') = 'customer', 'admin: unlinking the last lab returns the user to customer');
@@ -187,6 +187,44 @@ reset role;
 select pg_temp.act_as('44444444-4444-4444-4444-444444444444');
 select pg_temp.check((select status::text from public.admin_mark_refunded((select id from b_booking), 'VC-R1')) = 'refunded', 'admin: records the refund');
 select pg_temp.check((select count(*) from public.payments where booking_id = (select id from b_booking) and status = 'refunded') = 1, 'admin: refund payment row written');
+reset role;
+
+-- 11. Notifications.
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
+select pg_temp.check((select count(*) from public.notifications where kind = 'payment_confirmed') = 1, 'customer A: notified when payment is confirmed');
+select pg_temp.check((select count(*) from public.notifications where kind = 'result_ready') = 1, 'customer A: notified when the result is ready');
+update public.notifications set read_at = now();
+select pg_temp.check((select count(*) from public.notifications where read_at is null) = 0, 'customer A: can mark own notifications read');
+reset role;
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+select pg_temp.check((select count(*) from public.notifications where booking_id = (select id from a_booking)) = 0, 'customer B: cannot see A''s notifications');
+create temp table c_booking as
+  select * from public.create_booking('00000000-0000-0000-0000-00000000000b',
+    (select id from public.family_members where relation = 'self'), array(select id from public.tests where code = 'CBC'));
+reset role;
+
+-- 12. Unpaid bookings expire after 24h (and only those).
+update public.bookings set created_at = now() - interval '25 hours' where id = (select id from c_booking);
+select pg_temp.check(public.expire_unpaid_bookings() = 1, 'expiry: cancels exactly the stale unpaid booking');
+select pg_temp.check((select status::text from public.bookings where id = (select id from c_booking)) = 'cancelled', 'expiry: stale booking is cancelled');
+select pg_temp.check((select count(*) from public.notifications where kind = 'booking_expired' and booking_id = (select id from c_booking)) = 1, 'expiry: customer is notified');
+select pg_temp.check((select count(*) from public.notifications where kind = 'booking_expired' and booking_id = (select id from b_booking)) = 0, 'expiry: a customer''s own cancellation sends no expiry notice');
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+do $$ begin
+  perform public.expire_unpaid_bookings();
+  raise exception 'FAIL: customer ran expiry';
+exception when insufficient_privilege then raise notice 'ok  customer: cannot run the expiry job';
+end $$;
+reset role;
+
+-- 13. Payouts.
+select pg_temp.act_as('44444444-4444-4444-4444-444444444444');
+select public.admin_record_payout('00000000-0000-0000-0000-00000000000a', current_date - 1, current_date + 1, 546, 'BANK-1');
+select pg_temp.check((select paid_out_egp from public.admin_settlement(current_date - 1, current_date + 1) where lab_id = '00000000-0000-0000-0000-00000000000a') = 546,
+  'admin: settlement shows the recorded payout');
+reset role;
+select pg_temp.act_as('33333333-3333-3333-3333-333333333333');
+select pg_temp.check((select count(*) from public.lab_payouts) = 1, 'lab A: sees its own payout');
 reset role;
 
 \echo ALL RLS TESTS PASSED
