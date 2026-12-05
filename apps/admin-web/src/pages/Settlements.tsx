@@ -93,7 +93,7 @@ export function Settlements() {
                   </td>
                 </tr>
               ))}
-              <tr style={{ background: '#fbfaf7' }}>
+              <tr style={{ background: '#faf5ee' }}>
                 <td style={{ fontWeight: 700 }}>الإجمالي</td>
                 <td className="num">{arNum(total('bookings'))}</td>
                 <td className="num">{egp(total('gross_egp'))}</td>

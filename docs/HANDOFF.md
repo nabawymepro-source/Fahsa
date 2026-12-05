@@ -10,6 +10,16 @@
 - `apps/admin-web`: لوحة الأدمن.
 - `supabase/migrations`: 5 migrations. الاختبارات (52) في `supabase/tests`، والـ CI على GitHub شغال.
 
+## التصميم (اتغيّر 5 ديسمبر 2026)
+- الاتجاه: **«كريمي دافي»** بروح Function Health. خلفية كريمي `#F5F0E8`، وبرتقالي محروق `#B5552B` للأزرار، وأخضر `#2F7D4F` للحاجات الكويسة، وخط **Almarai** في كل حتة.
+- الألوان والخطوط في `apps/mobile/src/theme.ts`، وفي `src/index.css` في `lab-web` و`admin-web` (نفس القيم).
+- صاحب المشروع طلب كروت صغيرة وخط أصغر، فمتكبّرهمش تاني.
+
+## Expo / APK
+- المشروع على Expo: `@nuvora-technonolgies/fahsa` (projectId `340e5e87-72dc-4e86-9e6f-43836faaad20`)، ومربوط بالـ repo، والـ Base directory بتاعه `apps/mobile`.
+- APK للتجربة: ابدأ البناء بـ Expo MCP (`build_run`، profile `preview`، gitRef `main`). البناء بياخد حوالي 20 دقيقة.
+- **الـ APK شغال على بيانات مثال (Demo mode)،** لأن مفاتيح Supabase مش متحطوطة في `eas.json`. متوصّلوش بـ Supabase الحقيقي غير لما يبقى فيه معامل على المنصة وTwilio يتظبط، وإلا الأبلكيشن هيبان فاضي وتسجيل الدخول مش هيشتغل.
+
 ## Supabase (المشروع الحقيقي)
 - المشروع: **fahsa**، رقمه `pgdsbqkxkvswxbiptnil`، في Organization «Startup»، ومنطقته eu-central-1.
 - اللينك: https://pgdsbqkxkvswxbiptnil.supabase.co
