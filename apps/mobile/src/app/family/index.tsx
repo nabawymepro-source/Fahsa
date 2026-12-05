@@ -11,7 +11,7 @@ import { useSession } from '@/lib/session';
 import { RELATION_AR, type Member, type ResultItem } from '@/lib/types';
 import { colors, fonts } from '@/theme';
 
-const AVATAR_BG = [colors.mint, colors.apricotSoft, '#E3E0F7', colors.mintSoft];
+const AVATAR_BG = [colors.mintSoft, colors.apricotSoft, '#EDE7FF', colors.successSoft];
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 const dateAr = (iso: string) => {
   const d = new Date(iso);
@@ -64,7 +64,7 @@ export default function FamilyScreen() {
               accessibilityRole="button"
               accessibilityLabel="إضافة فرد"
               onPress={() => router.push('/family/add')}
-              style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+              style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center' }}>
               <Svg width={20} height={20} viewBox="0 0 24 24">
                 <Path d="M12 5v14M5 12h14" stroke="#fff" strokeWidth={2.2} strokeLinecap="round" />
               </Svg>
@@ -98,14 +98,14 @@ export default function FamilyScreen() {
 
         {signedIn ? <Txt variant="label">النتايج</Txt> : null}
         {signedIn && shown.length === 0 ? (
-          <View style={{ backgroundColor: colors.card, borderRadius: 24, padding: 20, gap: 6 }}>
+          <View style={{ backgroundColor: colors.card, borderRadius: 20, padding: 16, gap: 6 }}>
             <Txt variant="heading">لسه مفيش نتايج هنا</Txt>
             <Txt variant="small">أول ما المعمل يرفع النتيجة، هتظهر هنا ويوصلك إشعار.</Txt>
           </View>
         ) : null}
 
         {shown.map((r) => (
-          <View key={r.id} style={{ backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 20, padding: 16, gap: 10 }}>
+          <View key={r.id} style={{ backgroundColor: colors.card, borderRadius: 18, padding: 13, gap: 8 }}>
             <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <View style={{ flex: 1 }}>
                 <Txt variant="bodyBold">{r.tests.join(' + ')}</Txt>
@@ -139,7 +139,7 @@ export default function FamilyScreen() {
 function MemberPill({ label, initial, bg, selected, onPress }: { label: string; initial: string; bg: string; selected: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={{ alignItems: 'center', gap: 6 }}>
-      <View style={{ width: 56, height: 56, borderRadius: 20, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', borderWidth: selected ? 3 : 1, borderColor: selected ? colors.ink : colors.line }}>
+      <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', borderWidth: selected ? 3 : 1, borderColor: selected ? colors.mint : colors.line }}>
         <Txt style={{ fontFamily: fonts.display, fontSize: 20, textAlign: 'center' }}>{initial}</Txt>
       </View>
       <Txt variant="small" style={{ color: colors.ink, textAlign: 'center', fontFamily: selected ? fonts.bodyBold : fonts.body }}>{label}</Txt>

@@ -102,7 +102,7 @@ export default function CheckoutScreen() {
             accessibilityRole="radio"
             accessibilityState={{ selected: on }}
             onPress={() => setMethod(m.id)}
-            style={{ backgroundColor: colors.card, borderRadius: 18, padding: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: on ? 2 : 1, borderColor: on ? colors.mint : colors.line }}>
+            style={{ backgroundColor: colors.card, borderRadius: 16, padding: 11, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: on ? 2 : 1, borderColor: on ? colors.mint : colors.line }}>
             <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: on ? colors.mintText : colors.line, alignItems: 'center', justifyContent: 'center' }}>
               {on ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.mintText }} /> : null}
             </View>

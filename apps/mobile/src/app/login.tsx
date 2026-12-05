@@ -87,7 +87,7 @@ export default function LoginScreen() {
             maxLength={6}
             value={code}
             onChangeText={(t) => setCode(t.replace(/\D/g, ''))}
-            style={[input, { borderWidth: 2, borderColor: colors.ink, textAlign: 'center', letterSpacing: 12, fontSize: 24 }]}
+            style={[input, { borderWidth: 2, borderColor: colors.mint, textAlign: 'center', letterSpacing: 12, fontSize: 24 }]}
           />
           {isDemo ? <Txt variant="small">وضع تجريبي: أي ٦ أرقام هتشتغل.</Txt> : null}
           <Txt variant="small" onPress={() => setSent(false)} style={{ color: colors.mintText }}>غيّر الرقم</Txt>

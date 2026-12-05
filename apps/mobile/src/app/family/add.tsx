@@ -75,7 +75,7 @@ export default function AddMemberScreen() {
         </View>
       </Row>
 
-      <View style={{ backgroundColor: colors.apricotSoft, borderRadius: 20, padding: 16, gap: 4 }}>
+      <View style={{ backgroundColor: colors.apricotSoft, borderRadius: 18, padding: 13, gap: 4 }}>
         <Txt variant="bodyBold">النتايج دي خاصة بالعيلة بس</Txt>
         <Txt variant="small" style={{ color: '#3A2A1C' }}>
           لو {first} أقل من ١٨ سنة، أنت المسؤول عن ملفه. ولما الكبار ينضموا بنفسهم، كل واحد بيوافق على مشاركة نتايجه.

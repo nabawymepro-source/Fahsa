@@ -1,9 +1,4 @@
-import { Alexandria_600SemiBold, Alexandria_700Bold, Alexandria_800ExtraBold } from '@expo-google-fonts/alexandria';
-import {
-  IBMPlexSansArabic_400Regular,
-  IBMPlexSansArabic_500Medium,
-  IBMPlexSansArabic_600SemiBold,
-} from '@expo-google-fonts/ibm-plex-sans-arabic';
+import { Almarai_400Regular, Almarai_700Bold, Almarai_800ExtraBold } from '@expo-google-fonts/almarai';
 import { useFonts } from 'expo-font';
 import { LocaleProvider, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -24,12 +19,9 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
-    Alexandria_600SemiBold,
-    Alexandria_700Bold,
-    Alexandria_800ExtraBold,
-    IBMPlexSansArabic_400Regular,
-    IBMPlexSansArabic_500Medium,
-    IBMPlexSansArabic_600SemiBold,
+    Almarai_400Regular,
+    Almarai_700Bold,
+    Almarai_800ExtraBold,
   });
 
   useEffect(() => {

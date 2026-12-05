@@ -40,7 +40,7 @@ export function NoticeBanner() {
 
   const tone = n.kind === 'booking_expired' ? colors.apricotSoft : colors.mintSoft;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={n.title_ar} onPress={go} style={{ backgroundColor: tone, borderRadius: 20, padding: 16, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={n.title_ar} onPress={go} style={{ backgroundColor: tone, borderRadius: 18, padding: 13, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
       <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: n.kind === 'booking_expired' ? colors.apricot : colors.mintText }} />
       <View style={{ flex: 1 }}>
         <Txt variant="bodyBold">{n.title_ar}</Txt>

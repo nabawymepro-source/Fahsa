@@ -70,7 +70,7 @@ export default function CompareScreen() {
       {!quotes && !error ? <ActivityIndicator color={colors.mintText} style={{ marginTop: 40 }} /> : null}
 
       {quotes && quotes.length === 0 ? (
-        <View style={{ backgroundColor: colors.card, borderRadius: 24, padding: 24, alignItems: 'center', gap: 10 }}>
+        <View style={{ backgroundColor: colors.card, borderRadius: 20, padding: 18, alignItems: 'center', gap: 8 }}>
           <Txt variant="heading" style={{ textAlign: 'center' }}>مفيش معمل بيعمل كل دول مع بعض</Txt>
           <Txt variant="small" style={{ textAlign: 'center' }}>جرّب تشيل تحليل، أو احجز كل واحد في معمل لوحده.</Txt>
           <Button kind="ghost" label="ارجع عدّل الاختيار" onPress={() => router.back()} />
@@ -86,7 +86,7 @@ export default function CompareScreen() {
             accessibilityState={{ selected: on }}
             onPress={() => setSelected(q.lab_id)}
             onLongPress={() => router.push({ pathname: '/lab/[id]', params: { id: q.lab_id, tests } })}
-            style={{ backgroundColor: colors.card, borderRadius: 24, padding: 18, gap: 12, borderWidth: on ? 2 : 1, borderColor: on ? colors.mint : colors.line }}>
+            style={{ backgroundColor: colors.card, borderRadius: 20, padding: 14, gap: 8, borderWidth: on ? 2 : 1, borderColor: on ? colors.mint : colors.line }}>
             <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <View style={{ flex: 1 }}>
                 <Txt variant="heading">{q.name_ar}</Txt>

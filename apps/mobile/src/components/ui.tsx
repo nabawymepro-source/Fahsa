@@ -15,19 +15,19 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
-import { colors, fonts, radius } from '@/theme';
+import { colors, fonts, radius, shadow } from '@/theme';
 
 type Variant = 'title' | 'heading' | 'price' | 'priceLg' | 'body' | 'bodyBold' | 'small' | 'label';
 
 const variants: Record<Variant, TextStyle> = {
-  title: { fontFamily: fonts.display, fontSize: 26, lineHeight: 36, color: colors.ink },
-  heading: { fontFamily: fonts.displayMedium, fontSize: 17, lineHeight: 26, color: colors.ink },
-  price: { fontFamily: fonts.display, fontSize: 24, lineHeight: 32, color: colors.ink },
-  priceLg: { fontFamily: fonts.displayHeavy, fontSize: 40, lineHeight: 46, color: colors.ink },
-  body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 24, color: colors.ink },
-  bodyBold: { fontFamily: fonts.bodyBold, fontSize: 15, lineHeight: 24, color: colors.ink },
-  small: { fontFamily: fonts.body, fontSize: 13, lineHeight: 20, color: colors.muted },
-  label: { fontFamily: fonts.bodyBold, fontSize: 14, lineHeight: 20, color: colors.ink },
+  title: { fontFamily: fonts.display, fontSize: 24, lineHeight: 36, color: colors.ink },
+  heading: { fontFamily: fonts.displayMedium, fontSize: 16, lineHeight: 26, color: colors.ink },
+  price: { fontFamily: fonts.display, fontSize: 20, lineHeight: 28, color: colors.ink },
+  priceLg: { fontFamily: fonts.displayHeavy, fontSize: 28, lineHeight: 38, color: colors.ink },
+  body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 25, color: colors.ink },
+  bodyBold: { fontFamily: fonts.bodyBold, fontSize: 15, lineHeight: 25, color: colors.ink },
+  small: { fontFamily: fonts.body, fontSize: 12.5, lineHeight: 20, color: colors.muted },
+  label: { fontFamily: fonts.bodyBold, fontSize: 15, lineHeight: 24, color: colors.ink },
 };
 
 export function Txt({ variant = 'body', style, ...rest }: TextProps & { variant?: Variant }) {
@@ -39,17 +39,26 @@ export function Screen({
   scroll = true,
   footer,
   dark,
+  topColor,
 }: {
   children: ReactNode;
   scroll?: boolean;
   footer?: ReactNode;
   dark?: boolean;
+  /** Colour behind the status bar, for screens that open with a coloured hero. */
+  topColor?: string;
 }) {
   const bg = dark ? colors.ink : colors.bg;
   const body = <View style={s.body}>{children}</View>;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: bg }} edges={['top']}>
-      {scroll ? <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>{body}</ScrollView> : body}
+    <SafeAreaView style={{ flex: 1, backgroundColor: topColor ?? bg }} edges={['top']}>
+      {scroll ? (
+        <ScrollView style={{ backgroundColor: bg }} contentContainerStyle={{ paddingBottom: 32 }}>
+          {body}
+        </ScrollView>
+      ) : (
+        <View style={{ flex: 1, backgroundColor: bg }}>{body}</View>
+      )}
       {footer}
     </SafeAreaView>
   );
@@ -93,7 +102,7 @@ export function Button({
   style?: StyleProp<ViewStyle>;
 }) {
   const bg = kind === 'primary' ? colors.mint : kind === 'dark' ? colors.ink : colors.card;
-  const fg = kind === 'dark' ? '#fff' : colors.ink;
+  const fg = kind === 'ghost' ? colors.mintText : '#fff';
   return (
     <Pressable
       accessibilityRole="button"
@@ -102,14 +111,16 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         s.btn,
-        { backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.85 : 1 },
+        { backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
+        kind === 'primary' && !disabled && shadow(2),
+        kind === 'primary' && !disabled && { shadowColor: colors.mint },
         kind === 'ghost' && { borderWidth: 1, borderColor: colors.line },
         style,
       ]}>
       {loading ? (
         <ActivityIndicator color={fg} />
       ) : (
-        <Text style={{ fontFamily: kind === 'ghost' ? fonts.bodyBold : fonts.display, fontSize: 16, color: fg }}>{label}</Text>
+        <Text style={{ fontFamily: fonts.display, fontSize: 16, color: fg }}>{label}</Text>
       )}
     </Pressable>
   );
@@ -130,14 +141,14 @@ export function Chip({ label, selected, onPress }: { label: string; selected?: b
 }
 
 export function Card({ children, style, highlight }: { children: ReactNode; style?: StyleProp<ViewStyle>; highlight?: boolean }) {
-  return <View style={[s.card, highlight && { borderWidth: 2, borderColor: colors.mint }, style]}>{children}</View>;
+  return <View style={[s.card, shadow(1), highlight && { borderWidth: 2, borderColor: colors.mint }, style]}>{children}</View>;
 }
 
 export function Badge({ label, tone = 'mint' }: { label: string; tone?: 'mint' | 'apricot' | 'glow' }) {
-  const bg = tone === 'mint' ? colors.mintSoft : tone === 'apricot' ? colors.apricotSoft : colors.mintGlow;
-  const fg = tone === 'mint' ? colors.mintDeep : colors.ink;
+  const bg = tone === 'mint' ? colors.mintSoft : tone === 'apricot' ? colors.apricotSoft : colors.successSoft;
+  const fg = tone === 'mint' ? colors.mintText : tone === 'apricot' ? '#B4471A' : colors.success;
   return (
-    <View style={{ backgroundColor: bg, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 }}>
+    <View style={{ backgroundColor: bg, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 }}>
       <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: fg }}>{label}</Text>
     </View>
   );
@@ -148,7 +159,7 @@ export function Row({ children, style, gap = 8 }: { children: ReactNode; style?:
 }
 
 export function Footer({ children }: { children: ReactNode }) {
-  return <View style={s.footer}>{children}</View>;
+  return <View style={[s.footer, shadow(2)]}>{children}</View>;
 }
 
 export function ErrorNote({ message }: { message: string }) {
@@ -160,19 +171,20 @@ export function ErrorNote({ message }: { message: string }) {
 }
 
 const s = StyleSheet.create({
-  body: { paddingHorizontal: 20, paddingTop: 16, gap: 16 },
+  body: { paddingHorizontal: 20, paddingTop: 16, gap: 14 },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   iconBtn: {
     width: 44,
     height: 44,
-    borderRadius: 14,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: colors.line,
     backgroundColor: colors.card,
+    ...shadow(1),
     alignItems: 'center',
     justifyContent: 'center',
   },
-  btn: { height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+  btn: { height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   chip: {
     height: 44,
     paddingHorizontal: 16,
@@ -183,16 +195,16 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  card: { backgroundColor: colors.card, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.line, padding: 18, gap: 12 },
+  card: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 8 },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 28,
+    paddingTop: 12,
+    paddingBottom: 20,
     backgroundColor: colors.card,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
   },
 });

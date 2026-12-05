@@ -12,7 +12,7 @@ export default function PrescriptionScreen() {
   return (
     <Screen>
       <BackHeader title="صوّر الروشتة" />
-      <View style={{ backgroundColor: colors.card, borderRadius: 24, padding: 20, gap: 10 }}>
+      <View style={{ backgroundColor: colors.card, borderRadius: 20, padding: 16, gap: 8 }}>
         <Txt variant="heading">ابعتها على واتساب</Txt>
         <Txt style={{ color: colors.ink2 }}>
           صوّر الروشتة وابعتها لنا، وفي خلال دقايق هنبعتلك التحاليل اللي فيها وأسعار ٣ معامل جنبك.

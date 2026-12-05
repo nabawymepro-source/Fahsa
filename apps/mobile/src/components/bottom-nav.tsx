@@ -2,7 +2,7 @@ import { router, usePathname } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { colors, fonts } from '@/theme';
+import { colors, fonts, shadow } from '@/theme';
 
 const items = [
   { href: '/', label: 'احجز', icon: 'search' },
@@ -36,24 +36,35 @@ function Icon({ name, color }: { name: (typeof items)[number]['icon']; color: st
 export function BottomNav() {
   const path = usePathname();
   return (
-    <View
-      accessibilityRole="tablist"
-      style={{ flexDirection: 'row', backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.line, paddingBottom: 18, paddingTop: 8 }}>
-      {items.map((it) => {
-        const active = it.href === '/' ? path === '/' : path.startsWith(it.href);
-        const color = active ? colors.mintText : colors.ink2;
-        return (
-          <Pressable
-            key={it.href}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
-            onPress={() => router.replace(it.href)}
-            style={{ flex: 1, alignItems: 'center', gap: 4, minHeight: 48, justifyContent: 'center' }}>
-            <Icon name={it.icon} color={color} />
-            <Text style={{ fontFamily: active ? fonts.bodyBold : fonts.body, fontSize: 12, color }}>{it.label}</Text>
-          </Pressable>
-        );
-      })}
+    <View style={{ backgroundColor: colors.bg, paddingHorizontal: 16, paddingBottom: 14, paddingTop: 6 }}>
+      <View
+        accessibilityRole="tablist"
+        style={[{ flexDirection: 'row', backgroundColor: colors.ink, borderRadius: 999, padding: 6, gap: 4 }, shadow(2)]}>
+        {items.map((it) => {
+          const active = it.href === '/' ? path === '/' : path.startsWith(it.href);
+          const color = active ? colors.ink : colors.onInkMuted;
+          return (
+            <Pressable
+              key={it.href}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              onPress={() => router.replace(it.href)}
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                minHeight: 48,
+                borderRadius: 999,
+                backgroundColor: active ? colors.card : 'transparent',
+              }}>
+              <Icon name={it.icon} color={color} />
+              <Text style={{ fontFamily: active ? fonts.bodyBold : fonts.body, fontSize: 13, color }}>{it.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }

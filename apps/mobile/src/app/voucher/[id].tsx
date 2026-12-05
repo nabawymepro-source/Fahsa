@@ -65,8 +65,8 @@ export default function VoucherScreen() {
       {!b && !error ? <ActivityIndicator color={colors.mintGlow} /> : null}
 
       {b ? (
-        <View style={{ backgroundColor: colors.card, borderRadius: 28, overflow: 'hidden' }}>
-          <View style={{ backgroundColor: colors.mintSoft, padding: 22, gap: 12 }}>
+        <View style={{ backgroundColor: colors.card, borderRadius: 22, overflow: 'hidden' }}>
+          <View style={{ backgroundColor: colors.mintSoft, padding: 16, gap: 8 }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <Txt style={{ fontFamily: fonts.display, fontSize: 18, color: colors.mintDeep }}>فحصة</Txt>
               <Txt variant="small" style={{ fontFamily: fonts.displayMedium, letterSpacing: 1 }}>{b.code}</Txt>
@@ -76,21 +76,21 @@ export default function VoucherScreen() {
               <Txt variant="heading">{b.items.map((i) => i.name_ar).join(' + ')}</Txt>
             </View>
           </View>
-          <View style={{ padding: 22, flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 }}>
+          <View style={{ padding: 16, flexDirection: 'row', flexWrap: 'wrap', rowGap: 10 }}>
             <Field label="المعمل" value={b.lab.name_ar} />
             <Field label="المريض" value={b.member.full_name} />
             <Field label="المبلغ" value={`${egp(b.total_egp)} · ${STATUS_AR[b.status]}`} />
             <Field label="التحضير" value={prep} />
           </View>
           <View style={{ height: 2, marginHorizontal: 24, borderTopWidth: 2, borderStyle: 'dashed', borderTopColor: colors.line }} />
-          <View style={{ padding: 22, alignItems: 'center', gap: 12 }}>
+          <View style={{ padding: 16, alignItems: 'center', gap: 8 }}>
             {b.status === 'cancelled' || b.status === 'refunded' ? (
               <Txt variant="small" style={{ textAlign: 'center' }}>
                 {b.status === 'refunded' ? 'الفلوس رجعتلك.' : 'لو كنت دفعت، فلوسك هترجعلك كاملة خلال ٤٨ ساعة.'}
               </Txt>
             ) : paid ? (
               <>
-                <QRCode value={b.code} size={168} color={colors.ink} backgroundColor="#fff" />
+                <QRCode value={b.code} size={140} color={colors.ink} backgroundColor="#fff" />
                 <Txt variant="small" style={{ textAlign: 'center' }}>قدّم القسيمة دي في الاستقبال</Txt>
               </>
             ) : (

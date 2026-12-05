@@ -34,7 +34,7 @@ export default function BookingsScreen() {
         ) : null}
         {error ? <ErrorNote message={error} /> : null}
         {items && items.length === 0 ? (
-          <View style={{ backgroundColor: colors.card, borderRadius: 24, padding: 24, gap: 12, alignItems: 'center' }}>
+          <View style={{ backgroundColor: colors.card, borderRadius: 20, padding: 18, gap: 10, alignItems: 'center' }}>
             <Txt variant="heading" style={{ textAlign: 'center' }}>لسه معندكش حجوزات</Txt>
             <Button label="ابحث عن تحليل" onPress={() => router.replace('/')} />
           </View>
@@ -44,7 +44,7 @@ export default function BookingsScreen() {
             key={b.id}
             accessibilityRole="button"
             onPress={() => router.push({ pathname: '/voucher/[id]', params: { id: b.id } })}
-            style={{ backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 20, padding: 16, gap: 6 }}>
+            style={{ backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 18, padding: 13, gap: 4 }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <Txt variant="bodyBold" style={{ flex: 1 }} numberOfLines={1}>{b.items.map((i) => i.name_ar).join(' + ')}</Txt>
               <Badge label={STATUS_AR[b.status]} tone={b.status === 'pending_payment' ? 'apricot' : 'mint'} />

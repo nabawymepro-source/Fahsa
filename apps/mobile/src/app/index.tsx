@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, TextInput, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -10,7 +11,7 @@ import { listTests } from '@/lib/api';
 import { egp } from '@/lib/format';
 import { isDemo } from '@/lib/supabase';
 import type { Test } from '@/lib/types';
-import { colors, fonts, radius } from '@/theme';
+import { colors, fonts, shadow } from '@/theme';
 
 export default function SearchScreen() {
   const [tests, setTests] = useState<Test[]>([]);
@@ -39,7 +40,7 @@ export default function SearchScreen() {
           picked.length > 0 ? (
             <Footer>
               <View style={{ flex: 1 }}>
-                <Txt variant="small">اخترت</Txt>
+                <Txt variant="small">اخترت {picked.length === 1 ? 'تحليل واحد' : `${picked.length} تحاليل`}</Txt>
                 <Txt variant="bodyBold" numberOfLines={1}>{pickedTests.map((t) => t.name_ar).join(' + ')}</Txt>
               </View>
               <Button label="قارن الأسعار" onPress={() => router.push({ pathname: '/compare', params: { tests: picked.join(',') } })} />
@@ -47,35 +48,53 @@ export default function SearchScreen() {
           ) : undefined
         }>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Txt variant="small" style={{ color: colors.ink2 }}>{isDemo ? 'وضع تجريبي · بيانات مثال' : 'أهلًا بيك'}</Txt>
-          <View style={{ backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6 }}>
-            <Txt variant="small" style={{ color: colors.ink2 }}>مدينة نصر</Txt>
+          <View>
+            <Txt style={{ fontFamily: fonts.display, fontSize: 20, lineHeight: 28, color: colors.mint }}>فحصة</Txt>
+            <Row gap={4}>
+              <Svg width={12} height={12} viewBox="0 0 24 24" fill="none">
+                <Path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" stroke={colors.muted} strokeWidth={2.2} />
+              </Svg>
+              <Txt variant="small">مدينة نصر{isDemo ? ' · بيانات مثال' : ''}</Txt>
+            </Row>
           </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="ملف العيلة"
+            onPress={() => router.replace('/family')}
+            style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.mintSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+              <Circle cx={12} cy={8} r={4} stroke={colors.mint} strokeWidth={2} />
+              <Path d="M4 21a8 8 0 0 1 16 0" stroke={colors.mint} strokeWidth={2} strokeLinecap="round" />
+            </Svg>
+          </Pressable>
         </Row>
 
         <NoticeBanner />
 
-        <Txt variant="title" style={{ fontSize: 28, lineHeight: 38 }}>محتاج تعمل إيه؟</Txt>
+        <View style={{ gap: 6, marginTop: 4 }}>
+          <Txt variant="title" style={{ fontSize: 28, lineHeight: 42 }}>{'صحتك،\nبسعر واضح.'}</Txt>
+          <Txt style={{ color: colors.muted, fontSize: 14, lineHeight: 23 }}>قارن أسعار التحاليل والأشعة في معامل قريبة منك، واحجز وادفع مرة واحدة.</Txt>
+        </View>
 
-        <View style={{ height: 56, borderRadius: 18, backgroundColor: colors.card, borderWidth: 2, borderColor: colors.ink, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 10 }}>
-          <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
-            <Circle cx={11} cy={11} r={6} stroke={colors.ink} strokeWidth={2} />
-            <Path d="m20 20-4.2-4.2" stroke={colors.ink} strokeWidth={2} strokeLinecap="round" />
+        <View style={[{ height: 50, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, gap: 10 }, shadow(1)]}>
+          <Svg width={19} height={19} viewBox="0 0 24 24" fill="none">
+            <Circle cx={11} cy={11} r={6} stroke={colors.muted} strokeWidth={2} />
+            <Path d="m20 20-4.2-4.2" stroke={colors.muted} strokeWidth={2} strokeLinecap="round" />
           </Svg>
           <TextInput
             accessibilityLabel="ابحث عن تحليل أو أشعة"
-            placeholder="اكتب اسم التحليل أو الأشعة"
+            placeholder="اسم التحليل أو الأشعة"
             placeholderTextColor={colors.muted}
             value={q}
             onChangeText={setQ}
-            style={{ flex: 1, fontFamily: fonts.bodyMedium, fontSize: 16, color: colors.ink, textAlign: 'right' }}
+            style={{ flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.ink, textAlign: 'right' }}
           />
         </View>
 
         {error ? <ErrorNote message={error} /> : null}
 
         {matches.length > 0 ? (
-          <View style={{ backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 18, overflow: 'hidden' }}>
+          <View style={{ backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 22, overflow: 'hidden' }}>
             {matches.map((t, i) => (
               <TestRow key={t.id} t={t} picked={picked.includes(t.id)} onPress={() => toggle(t.id)} divider={i < matches.length - 1} />
             ))}
@@ -84,26 +103,33 @@ export default function SearchScreen() {
           <Txt variant="small">ملقيناش «{q}». جرّب اسم تاني، أو صوّر الروشتة.</Txt>
         ) : null}
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/prescription')}
-          style={{ backgroundColor: colors.ink, borderRadius: 22, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.mintGlow, alignItems: 'center', justifyContent: 'center' }}>
-            <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
-              <Path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" stroke={colors.ink} strokeWidth={2} strokeLinejoin="round" />
-              <Circle cx={12} cy={13} r={3.5} stroke={colors.ink} strokeWidth={2} />
-            </Svg>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Txt style={{ fontFamily: fonts.display, fontSize: 16, color: '#fff' }}>صوّر الروشتة</Txt>
-            <Txt variant="small" style={{ color: colors.onInkMuted }}>وإحنا هنطلّعلك التحاليل اللي فيها ونسعّرها</Txt>
-          </View>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/prescription')} style={({ pressed }) => ({ opacity: pressed ? 0.92 : 1 })}>
+          <LinearGradient
+            colors={[colors.mint, colors.mintDeep]}
+            start={{ x: 1, y: 0 }}
+            end={{ x: 0, y: 1 }}
+            style={{ borderRadius: 20, padding: 14, gap: 2, overflow: 'hidden' }}>
+            <View style={{ position: 'absolute', left: -40, bottom: -50, width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(255,255,255,0.08)' }} />
+            <Txt style={{ fontFamily: fonts.display, fontSize: 16, lineHeight: 24, color: '#fff' }}>عندك روشتة؟</Txt>
+            <Txt style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, lineHeight: 21 }}>صوّرها، وإحنا نطلّع التحاليل اللي فيها ونسعّرها لك</Txt>
+            <Row gap={6} style={{ alignSelf: 'flex-start', marginTop: 8, backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+              <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
+                <Path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" stroke="#fff" strokeWidth={2} strokeLinejoin="round" />
+                <Circle cx={12} cy={13} r={3.5} stroke="#fff" strokeWidth={2} />
+              </Svg>
+              <Txt style={{ color: '#fff', fontSize: 13, fontFamily: fonts.bodyBold }}>صوّر الروشتة</Txt>
+            </Row>
+          </LinearGradient>
         </Pressable>
 
-        <Txt variant="label">الأكتر طلبًا</Txt>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          {popular.map((t) => {
+        <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
+          <Txt variant="heading" style={{ fontSize: 17 }}>الأكتر طلبًا</Txt>
+          <Txt variant="small">اختار واحد أو أكتر</Txt>
+        </Row>
+        <View style={{ backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 22, overflow: 'hidden' }}>
+          {popular.map((t, i) => {
             const on = picked.includes(t.id);
+            const scan = t.kind === 'radiology';
             return (
               <Pressable
                 key={t.id}
@@ -111,17 +137,24 @@ export default function SearchScreen() {
                 accessibilityState={{ checked: on }}
                 onPress={() => toggle(t.id)}
                 style={{
-                  width: '48%',
-                  flexGrow: 1,
-                  backgroundColor: on ? colors.mintSoft : t.kind === 'radiology' ? colors.apricotSoft : colors.card,
-                  borderWidth: on ? 2 : 1,
-                  borderColor: on ? colors.mint : t.kind === 'radiology' ? colors.apricotSoft : colors.line,
-                  borderRadius: 18,
-                  padding: 14,
-                  gap: 2,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 12,
+                  paddingVertical: 10,
+                  paddingHorizontal: 12,
+                  backgroundColor: on ? colors.mintSoft : 'transparent',
+                  borderBottomWidth: i < popular.length - 1 ? 1 : 0,
+                  borderBottomColor: colors.line,
                 }}>
-                <Txt variant="bodyBold">{t.name_ar}</Txt>
-                <Txt variant="small">{t.kind === 'radiology' ? 'أشعة · ' : ''}{t.from_egp ? `من ${egp(t.from_egp)}` : 'قريب'}</Txt>
+                <KindIcon scan={scan} on={on} />
+                <View style={{ flex: 1 }}>
+                  <Txt variant="bodyBold" numberOfLines={1}>{t.name_ar}</Txt>
+                  <Txt variant="small">{scan ? 'أشعة' : 'تحليل'}{t.prep_ar ? ` · ${t.prep_ar}` : ''}</Txt>
+                </View>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Txt style={{ fontFamily: fonts.display, fontSize: 15, lineHeight: 20 }}>{t.from_egp ? egp(t.from_egp) : 'قريب'}</Txt>
+                  {t.from_egp ? <Txt variant="small" style={{ fontSize: 11 }}>يبدأ من</Txt> : null}
+                </View>
               </Pressable>
             );
           })}
@@ -139,12 +172,32 @@ function TestRow({ t, picked, onPress, divider }: { t: Test; picked: boolean; on
       accessibilityRole="checkbox"
       accessibilityState={{ checked: picked }}
       onPress={onPress}
-      style={{ padding: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: divider ? 1 : 0, borderBottomColor: colors.line, backgroundColor: picked ? colors.mintSoft : colors.card }}>
+      style={{ padding: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: divider ? 1 : 0, borderBottomColor: colors.line, backgroundColor: picked ? colors.mintSoft : colors.card }}>
       <View style={{ flex: 1 }}>
         <Txt variant="bodyBold">{t.name_ar}</Txt>
         {t.name_en ? <Txt variant="small">{t.name_en}</Txt> : null}
       </View>
       <Txt variant="small" style={{ color: colors.ink2 }}>{picked ? 'اتضاف ✓' : t.from_egp ? `من ${egp(t.from_egp)}` : ''}</Txt>
     </Pressable>
+  );
+}
+
+function KindIcon({ scan, on }: { scan: boolean; on: boolean }) {
+  const c = on ? '#fff' : scan ? colors.apricot : colors.mint;
+  return (
+    <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: on ? colors.mint : scan ? colors.apricotSoft : colors.mintSoft, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+        {on ? (
+          <Path d="m5 12 5 5 9-10" stroke={c} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+        ) : scan ? (
+          <>
+            <Path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" stroke={c} strokeWidth={2} strokeLinecap="round" />
+            <Circle cx={12} cy={12} r={3.5} stroke={c} strokeWidth={2} />
+          </>
+        ) : (
+          <Path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z" stroke={c} strokeWidth={2} strokeLinejoin="round" />
+        )}
+      </Svg>
+    </View>
   );
 }
