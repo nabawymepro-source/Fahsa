@@ -42,7 +42,11 @@
     },
     "extra": {
       "supportsRTL": true,
-      "forcesRTL": true
-    }
+      "forcesRTL": true,
+      "eas": {
+        "projectId": "340e5e87-72dc-4e86-9e6f-43836faaad20"
+      }
+    },
+    "owner": "nuvora-technonolgies"
   }
 }
