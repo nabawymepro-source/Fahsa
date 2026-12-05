@@ -1,0 +1,122 @@
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+
+import { BackHeader, Button, Card, Chip, ErrorNote, Row, Screen, Txt } from '@/components/ui';
+import { createBooking, getLabQuote, listMembers } from '@/lib/api';
+import { egp } from '@/lib/format';
+import { useSession } from '@/lib/session';
+import { RELATION_AR, type Member, type PaymentMethod } from '@/lib/types';
+import { colors } from '@/theme';
+
+const METHODS: { id: PaymentMethod; title: string; sub: string }[] = [
+  { id: 'instapay', title: 'InstaPay', sub: 'تحويل فوري من البنك' },
+  { id: 'wallet', title: 'محفظة موبايل', sub: 'فودافون كاش، أورنج، إتصالات' },
+  { id: 'card', title: 'كارت بنك', sub: 'ميزة، فيزا، ماستركارد' },
+];
+
+export default function CheckoutScreen() {
+  const { lab, tests = '' } = useLocalSearchParams<{ lab: string; tests: string }>();
+  const testIds = useMemo(() => tests.split(',').filter(Boolean), [tests]);
+  const { signedIn, ready } = useSession();
+  const [quote, setQuote] = useState<Awaited<ReturnType<typeof getLabQuote>> | null>(null);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [member, setMember] = useState<string | null>(null);
+  const [method, setMethod] = useState<PaymentMethod>('instapay');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!signedIn) return;
+    getLabQuote(lab, testIds).then(setQuote).catch((e) => setError(e.message));
+    listMembers()
+      .then((m) => {
+        setMembers(m);
+        setMember(m[0]?.id ?? null);
+      })
+      .catch((e) => setError(e.message));
+  }, [lab, testIds, signedIn]);
+
+  if (ready && !signedIn) {
+    return <Redirect href={{ pathname: '/login', params: { next: `/checkout?lab=${lab}&tests=${tests}` } }} />;
+  }
+
+  const total = quote?.items.reduce((a, i) => a + i.price_egp, 0) ?? 0;
+
+  async function pay() {
+    if (!member) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const b = await createBooking(lab, member, testIds, method);
+      router.replace({ pathname: '/voucher/[id]', params: { id: b.id } });
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Screen>
+      <BackHeader title="تأكيد الحجز" subtitle={quote?.lab.name_ar} />
+      {!quote && !error ? <ActivityIndicator color={colors.mintText} /> : null}
+      {quote ? (
+        <Card>
+          {quote.items.map((i) => (
+            <Row key={i.test_id} style={{ justifyContent: 'space-between' }}>
+              <Txt style={{ color: colors.ink2 }}>{i.name_ar}</Txt>
+              <Txt variant="bodyBold">{egp(i.price_egp)}</Txt>
+            </Row>
+          ))}
+          <Row style={{ justifyContent: 'space-between' }}>
+            <Txt style={{ color: colors.ink2 }}>رسوم سحب أو خدمة</Txt>
+            <Txt variant="bodyBold" style={{ color: colors.mintText }}>{egp(0)}</Txt>
+          </Row>
+          <View style={{ borderTopWidth: 2, borderStyle: 'dashed', borderTopColor: colors.line, paddingTop: 12 }}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Txt variant="bodyBold">الإجمالي النهائي</Txt>
+              <Txt variant="price" style={{ fontSize: 30, lineHeight: 38 }}>{egp(total)}</Txt>
+            </Row>
+          </View>
+        </Card>
+      ) : null}
+
+      <Txt variant="label">الحجز لمين؟</Txt>
+      <Row style={{ flexWrap: 'wrap' }}>
+        {members.map((m) => (
+          <Chip key={m.id} label={m.relation === 'self' ? 'أنا' : m.full_name} selected={m.id === member} onPress={() => setMember(m.id)} />
+        ))}
+        <Chip label="+ فرد جديد" onPress={() => router.push('/family/add')} />
+      </Row>
+      {members.find((m) => m.id === member && m.relation !== 'self') ? (
+        <Txt variant="small">{RELATION_AR[members.find((m) => m.id === member)!.relation]}</Txt>
+      ) : null}
+
+      <Txt variant="label">هتدفع إزاي؟</Txt>
+      {METHODS.map((m) => {
+        const on = m.id === method;
+        return (
+          <Pressable
+            key={m.id}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: on }}
+            onPress={() => setMethod(m.id)}
+            style={{ backgroundColor: colors.card, borderRadius: 18, padding: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: on ? 2 : 1, borderColor: on ? colors.mint : colors.line }}>
+            <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: on ? colors.mintText : colors.line, alignItems: 'center', justifyContent: 'center' }}>
+              {on ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.mintText }} /> : null}
+            </View>
+            <View style={{ flex: 1 }}>
+              <Txt variant="bodyBold">{m.title}</Txt>
+              <Txt variant="small">{m.sub}</Txt>
+            </View>
+          </Pressable>
+        );
+      })}
+
+      {error ? <ErrorNote message={error} /> : null}
+      <Txt variant="small" style={{ color: colors.ink2 }}>لو لغيت قبل الفحص، فلوسك بترجعلك كاملة خلال ٤٨ ساعة.</Txt>
+      <Button label={`ادفع ${egp(total)}`} onPress={pay} loading={busy} disabled={!quote || !member} />
+    </Screen>
+  );
+}

@@ -1,0 +1,52 @@
+# فحصة (Fahsa)
+
+The final price for lab tests and scans, before you leave the house. Families compare the final price and result time across nearby labs, pay upfront, get a QR voucher, and results land in the family file.
+
+## Structure
+
+```
+apps/mobile/          Family app (Expo SDK 58 + expo-router, Arabic RTL)
+supabase/migrations/  Database schema, RLS, and RPCs (one Supabase project for every app)
+supabase/seed.sql     Sample data for development only (not real prices)
+supabase/tests/       RLS and booking-flow tests
+```
+
+One Supabase project serves the family app, the lab dashboard (next), and the admin dashboard (next). Each user has a role in `profiles.role` (`customer` | `lab_staff` | `admin`), and RLS decides who can see what:
+
+- **Prices are computed on the server only** (`create_booking`); the client never sends a price.
+- A lab only sees **paid** bookings for its own branches, and checks in the voucher via `check_in_voucher`.
+- Results are visible only to the family that owns them.
+- Payment confirmation (InstaPay/wallet) is admin-only via `confirm_payment` until a payment gateway is wired in.
+
+## Running the app
+
+```bash
+cd apps/mobile
+npm install
+cp .env.example .env    # without keys the app runs in demo mode on sample data
+npx expo start
+```
+
+## Connecting Supabase
+
+1. Create a new Supabase project (separate from TEBNORA, because the health data needs its own license).
+2. Run `supabase/migrations/*.sql` in order, and `seed.sql` only in the dev environment.
+3. Turn on Phone Auth (SMS) in Authentication → Providers.
+4. Create a private storage bucket named `results`.
+5. Put `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` in `apps/mobile/.env`.
+
+> Never put the `service_role` key in the app or the repo.
+
+## Tests
+
+```bash
+# The database (on any local Postgres 16, no Docker needed)
+PGHOST=... PGPORT=... PGUSER=postgres ./supabase/tests/run-local.sh
+
+# The app
+cd apps/mobile && npx tsc --noEmit
+```
+
+## Design
+
+The «إيصال واضح» direction: Alexandria for headings and numbers, IBM Plex Sans Arabic for body text. Colors live in `apps/mobile/src/theme.ts`.

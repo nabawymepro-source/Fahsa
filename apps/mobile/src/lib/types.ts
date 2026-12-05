@@ -1,0 +1,66 @@
+export type Test = {
+  id: string;
+  code: string;
+  name_ar: string;
+  name_en: string | null;
+  kind: 'lab' | 'radiology';
+  prep_ar: string | null;
+  popular: boolean;
+  /** cheapest active price in the area, for "من ١٥٠ ج" hints */
+  from_egp?: number | null;
+};
+
+export type LabQuote = {
+  lab_id: string;
+  name_ar: string;
+  address_ar: string | null;
+  hours_ar: string | null;
+  home_visit: boolean;
+  total_egp: number;
+  result_hours: number;
+};
+
+export type LabItem = { test_id: string; name_ar: string; price_egp: number; result_hours: number; prep_ar: string | null };
+
+export type Relation = 'self' | 'spouse' | 'child' | 'parent' | 'other';
+
+export type Member = {
+  id: string;
+  full_name: string;
+  relation: Relation;
+  birth_date: string | null;
+  sex: 'male' | 'female' | null;
+};
+
+export type BookingStatus = 'pending_payment' | 'paid' | 'checked_in' | 'completed' | 'cancelled' | 'refunded';
+
+export type Booking = {
+  id: string;
+  code: string;
+  status: BookingStatus;
+  total_egp: number;
+  created_at: string;
+  hold_until: string;
+  lab: { id: string; name_ar: string; address_ar: string | null };
+  member: { id: string; full_name: string };
+  items: { name_ar: string; price_egp: number; result_hours: number; prep_ar: string | null }[];
+};
+
+export type PaymentMethod = 'instapay' | 'wallet' | 'card';
+
+export const RELATION_AR: Record<Relation, string> = {
+  self: 'أنا',
+  spouse: 'زوج/زوجة',
+  child: 'ابن/بنت',
+  parent: 'أب/أم',
+  other: 'تاني',
+};
+
+export const STATUS_AR: Record<BookingStatus, string> = {
+  pending_payment: 'مستني الدفع',
+  paid: 'مدفوع',
+  checked_in: 'اتعمل الفحص',
+  completed: 'النتيجة جاهزة',
+  cancelled: 'اتلغى',
+  refunded: 'الفلوس رجعت',
+};

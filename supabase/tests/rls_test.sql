@@ -1,0 +1,126 @@
+-- RLS + RPC behaviour tests. Run after the migration and seed (see supabase/tests/run-local.sh).
+-- Every check raises an exception on failure, so the script stops at the first broken rule.
+\set ON_ERROR_STOP on
+
+-- Two customers, one lab staff member (lab A), one admin.
+insert into auth.users (id, phone, raw_user_meta_data) values
+  ('11111111-1111-1111-1111-111111111111', '+201000000001', '{"full_name":"أحمد"}'),
+  ('22222222-2222-2222-2222-222222222222', '+201000000002', '{"full_name":"منى"}'),
+  ('33333333-3333-3333-3333-333333333333', '+201000000003', '{}'),
+  ('44444444-4444-4444-4444-444444444444', '+201000000004', '{}');
+update public.profiles set role = 'lab_staff' where id = '33333333-3333-3333-3333-333333333333';
+update public.profiles set role = 'admin'     where id = '44444444-4444-4444-4444-444444444444';
+insert into public.lab_staff values ('00000000-0000-0000-0000-00000000000a', '33333333-3333-3333-3333-333333333333');
+
+create or replace function pg_temp.act_as(u uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', coalesce(u::text, ''), false);
+  if u is null then set role anon; else set role authenticated; end if;
+end $$;
+create or replace function pg_temp.check(ok boolean, msg text) returns void language plpgsql as $$
+begin if not ok then raise exception 'FAIL: %', msg; end if; raise notice 'ok  %', msg; end $$;
+
+-- 1. Signup trigger created a profile and a "self" member.
+select pg_temp.check((select count(*) from public.family_members where owner_id = '11111111-1111-1111-1111-111111111111' and relation = 'self') = 1,
+  'signup creates a self family member');
+
+-- 2. Anonymous visitors can compare prices (needed for the landing/search before login).
+select pg_temp.act_as(null);
+select pg_temp.check((select count(*) from public.compare_labs(array(select id from public.tests where code in ('CBC','VITD')), 'nasr_city')) = 3,
+  'anon: compare CBC+VITD returns the 3 labs that offer both');
+select pg_temp.check((select total_egp from public.compare_labs(array(select id from public.tests where code in ('CBC','VITD')), 'nasr_city') limit 1) = 620,
+  'anon: cheapest total is 170+450 = 620');
+select pg_temp.check((select count(*) from public.compare_labs(array(select id from public.tests where code in ('CBC','USABD')), 'nasr_city')) = 1,
+  'anon: only the lab offering every requested test is returned');
+select pg_temp.check((select count(*) from public.family_members) = 0, 'anon: sees no family members');
+reset role;
+
+-- 3. Customer A books for themself; price is computed server-side.
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
+create temp table a_booking as
+  select * from public.create_booking('00000000-0000-0000-0000-00000000000a',
+    (select id from public.family_members where relation = 'self'),
+    array(select id from public.tests where code in ('CBC','VITD')));
+select pg_temp.check((select total_egp from a_booking) = 620, 'customer: booking total = 620');
+select pg_temp.check((select status::text from a_booking) = 'pending_payment', 'customer: new booking is pending_payment');
+select pg_temp.check((select code from a_booking) like 'FH-%', 'customer: booking gets an FH- code');
+select pg_temp.check((select count(*) from public.booking_items) = 2, 'customer: sees own 2 booking items');
+reset role;
+
+-- 4. Customer B cannot see A's data and cannot book on A's family member.
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+select pg_temp.check((select count(*) from public.bookings) = 0, 'customer B: cannot see A''s booking');
+select pg_temp.check((select count(*) from public.family_members) = 1, 'customer B: sees only own family');
+do $$ begin
+  perform public.create_booking('00000000-0000-0000-0000-00000000000a',
+    (select id from public.family_members where owner_id = '11111111-1111-1111-1111-111111111111' limit 1),
+    array(select id from public.tests where code = 'CBC'));
+  raise exception 'FAIL: B booked on A''s member';
+exception when others then
+  if sqlerrm not like '%member_not_yours%' then raise; end if;
+  raise notice 'ok  customer B: cannot book for someone else''s family member';
+end $$;
+do $$ begin
+  update public.profiles set role = 'admin' where id = '22222222-2222-2222-2222-222222222222';
+  if exists (select 1 from public.profiles where id = '22222222-2222-2222-2222-222222222222' and role = 'admin') then
+    raise exception 'FAIL: customer promoted self to admin';
+  end if;
+  raise notice 'ok  customer B: cannot make self admin (silently filtered)';
+exception when insufficient_privilege or check_violation then
+  raise notice 'ok  customer B: cannot make self admin (rejected)';
+end $$;
+do $$ begin
+  perform public.create_booking('00000000-0000-0000-0000-00000000000a',
+    (select id from public.family_members where relation = 'self'),
+    array(select id from public.tests where code = 'USABD'));
+  raise exception 'FAIL: booked a test the lab does not offer';
+exception when others then
+  if sqlerrm not like '%test_not_offered%' then raise; end if;
+  raise notice 'ok  customer B: cannot book a test the lab does not offer';
+end $$;
+reset role;
+
+-- 5. Lab staff can't see the booking until it is paid.
+select pg_temp.act_as('33333333-3333-3333-3333-333333333333');
+select pg_temp.check((select count(*) from public.bookings) = 0, 'lab: unpaid booking is hidden');
+do $$ begin
+  perform public.confirm_payment((select id from public.bookings limit 1), 'instapay', 'x');
+  raise exception 'FAIL: lab staff confirmed a payment';
+exception when others then
+  if sqlerrm like 'FAIL%' then raise; end if;
+  raise notice 'ok  lab: cannot confirm payments';
+end $$;
+reset role;
+
+-- 6. Admin confirms the manual payment.
+select pg_temp.act_as('44444444-4444-4444-4444-444444444444');
+select pg_temp.check((select status::text from public.confirm_payment((select id from a_booking), 'instapay', 'IP-123')) = 'paid',
+  'admin: confirms payment → paid');
+reset role;
+
+-- 7. Lab staff now sees it and checks in the voucher.
+select pg_temp.act_as('33333333-3333-3333-3333-333333333333');
+select pg_temp.check((select count(*) from public.bookings) = 1, 'lab: paid booking is visible');
+select pg_temp.check((select status::text from public.check_in_voucher(lower((select code from a_booking)))) = 'checked_in',
+  'lab: voucher check-in (case-insensitive code)');
+do $$ begin
+  perform public.check_in_voucher((select code from a_booking));
+  raise exception 'FAIL: voucher used twice';
+exception when others then
+  if sqlerrm not like '%voucher_not_valid%' then raise; end if;
+  raise notice 'ok  lab: same voucher cannot be used twice';
+end $$;
+insert into public.results (booking_id, member_id, file_path, uploaded_by)
+  select id, member_id, 'results/demo.pdf', auth.uid() from a_booking;
+select pg_temp.check(true, 'lab: can upload a result for its own checked-in booking');
+reset role;
+
+-- 8. Customer sees the result; customer B does not.
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
+select pg_temp.check((select count(*) from public.results) = 1, 'customer A: sees the result');
+reset role;
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+select pg_temp.check((select count(*) from public.results) = 0, 'customer B: cannot see A''s result');
+reset role;
+
+\echo ALL RLS TESTS PASSED

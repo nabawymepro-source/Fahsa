@@ -1,0 +1,204 @@
+// Single data API for the app. With Supabase keys it talks to the real backend (RLS + RPCs in
+// supabase/migrations); without keys it runs on in-memory sample data so the UI can be previewed.
+import { isDemo, supabase } from './supabase';
+import type { Booking, LabItem, LabQuote, Member, PaymentMethod, Relation, Test } from './types';
+
+export const AREA = 'nasr_city';
+
+// ───────────────────────── demo data (mirrors supabase/seed.sql) ─────────────────────────
+const demoTests: Test[] = [
+  { id: 't-cbc', code: 'CBC', name_ar: 'صورة دم كاملة', name_en: 'Complete Blood Count', kind: 'lab', prep_ar: null, popular: true },
+  { id: 't-fbs', code: 'FBS', name_ar: 'سكر صائم', name_en: 'Fasting Blood Sugar', kind: 'lab', prep_ar: 'صيام ٨ ساعات', popular: false },
+  { id: 't-a1c', code: 'HBA1C', name_ar: 'سكر تراكمي', name_en: 'HbA1c', kind: 'lab', prep_ar: null, popular: true },
+  { id: 't-vitd', code: 'VITD', name_ar: 'فيتامين د', name_en: '25-OH Vitamin D', kind: 'lab', prep_ar: null, popular: true },
+  { id: 't-b12', code: 'B12', name_ar: 'فيتامين B12', name_en: 'Vitamin B12', kind: 'lab', prep_ar: null, popular: false },
+  { id: 't-tsh', code: 'TSH', name_ar: 'غدة درقية TSH', name_en: 'TSH', kind: 'lab', prep_ar: null, popular: true },
+  { id: 't-us', code: 'USABD', name_ar: 'سونار بطن وحوض', name_en: 'Abdomen & Pelvis US', kind: 'radiology', prep_ar: 'مثانة مليانة', popular: true },
+];
+const demoLabs = [
+  { id: 'lab-a', name_ar: 'معمل (أ) – مثال', address_ar: '[العنوان]', hours_ar: '٨ ص – ١٠ م', home_visit: true },
+  { id: 'lab-b', name_ar: 'معمل (ب) – مثال', address_ar: '[العنوان]', hours_ar: '٩ ص – ٩ م', home_visit: false },
+  { id: 'lab-c', name_ar: 'مركز (ج) – مثال', address_ar: '[العنوان]', hours_ar: '٢٤ ساعة', home_visit: false },
+];
+const demoPrices: { lab: string; test: string; price: number; hours: number }[] = [
+  { lab: 'lab-a', test: 't-cbc', price: 170, hours: 6 },
+  { lab: 'lab-a', test: 't-vitd', price: 450, hours: 24 },
+  { lab: 'lab-a', test: 't-a1c', price: 240, hours: 12 },
+  { lab: 'lab-a', test: 't-tsh', price: 210, hours: 24 },
+  { lab: 'lab-b', test: 't-cbc', price: 185, hours: 4 },
+  { lab: 'lab-b', test: 't-vitd', price: 600, hours: 12 },
+  { lab: 'lab-b', test: 't-a1c', price: 220, hours: 6 },
+  { lab: 'lab-c', test: 't-cbc', price: 210, hours: 12 },
+  { lab: 'lab-c', test: 't-vitd', price: 700, hours: 48 },
+  { lab: 'lab-c', test: 't-us', price: 380, hours: 2 },
+];
+let demoMembers: Member[] = [{ id: 'm-self', full_name: 'أنا', relation: 'self', birth_date: null, sex: null }];
+let demoBookings: Booking[] = [];
+let demoSeq = 1001;
+
+// ───────────────────────── helpers ─────────────────────────
+function fail(error: { message: string } | null): asserts error is null {
+  if (error) throw new Error(friendlyError(error.message));
+}
+
+export function friendlyError(message: string): string {
+  if (message.includes('member_not_yours')) return 'الفرد ده مش في ملف عيلتك.';
+  if (message.includes('test_not_offered')) return 'المعمل ده مش بيعمل كل التحاليل اللي اخترتها.';
+  if (message.includes('lab_unavailable')) return 'المعمل ده مش متاح دلوقتي.';
+  if (message.includes('not_authenticated')) return 'لازم تسجّل دخول الأول.';
+  if (message.includes('cannot_cancel')) return 'الحجز ده مينفعش يتلغي دلوقتي.';
+  return 'حصلت مشكلة. جرّب تاني بعد شوية.';
+}
+
+// ───────────────────────── API ─────────────────────────
+export async function listTests(): Promise<Test[]> {
+  if (isDemo) {
+    return demoTests.map((t) => {
+      const ps = demoPrices.filter((p) => p.test === t.id).map((p) => p.price);
+      return { ...t, from_egp: ps.length ? Math.min(...ps) : null };
+    });
+  }
+  const { data, error } = await supabase!.from('tests').select('id, code, name_ar, name_en, kind, prep_ar, popular, lab_prices(price_egp)');
+  fail(error);
+  return (data ?? []).map((t: any) => {
+    const ps: number[] = (t.lab_prices ?? []).map((p: any) => p.price_egp);
+    const { lab_prices, ...rest } = t;
+    return { ...rest, from_egp: ps.length ? Math.min(...ps) : null } as Test;
+  });
+}
+
+export async function compareLabs(testIds: string[]): Promise<LabQuote[]> {
+  if (isDemo) {
+    return demoLabs
+      .map((l): LabQuote | null => {
+        const ps = demoPrices.filter((p) => p.lab === l.id && testIds.includes(p.test));
+        if (ps.length !== testIds.length) return null;
+        return {
+          lab_id: l.id,
+          name_ar: l.name_ar,
+          address_ar: l.address_ar,
+          hours_ar: l.hours_ar,
+          home_visit: l.home_visit,
+          total_egp: ps.reduce((a, p) => a + p.price, 0),
+          result_hours: Math.max(...ps.map((p) => p.hours)),
+        };
+      })
+      .filter((x): x is LabQuote => x !== null)
+      .sort((a, b) => a.total_egp - b.total_egp);
+  }
+  const { data, error } = await supabase!.rpc('compare_labs', { p_test_ids: testIds, p_area: AREA });
+  fail(error);
+  return (data ?? []) as LabQuote[];
+}
+
+export async function getLabQuote(labId: string, testIds: string[]) {
+  if (isDemo) {
+    const lab = demoLabs.find((l) => l.id === labId);
+    if (!lab) throw new Error('المعمل ده مش موجود.');
+    const items: LabItem[] = demoPrices
+      .filter((p) => p.lab === labId && testIds.includes(p.test))
+      .map((p) => {
+        const t = demoTests.find((x) => x.id === p.test)!;
+        return { test_id: t.id, name_ar: t.name_ar, price_egp: p.price, result_hours: p.hours, prep_ar: t.prep_ar };
+      });
+    return { lab, items };
+  }
+  const [{ data: lab, error: e1 }, { data: rows, error: e2 }] = await Promise.all([
+    supabase!.from('labs').select('id, name_ar, address_ar, hours_ar, home_visit').eq('id', labId).single(),
+    supabase!.from('lab_prices').select('test_id, price_egp, result_hours, tests(name_ar, prep_ar)').eq('lab_id', labId).eq('active', true).in('test_id', testIds),
+  ]);
+  fail(e1);
+  fail(e2);
+  const items: LabItem[] = (rows ?? []).map((r: any) => ({
+    test_id: r.test_id,
+    name_ar: r.tests.name_ar,
+    price_egp: r.price_egp,
+    result_hours: r.result_hours,
+    prep_ar: r.tests.prep_ar,
+  }));
+  return { lab: lab as (typeof demoLabs)[number], items };
+}
+
+export async function listMembers(): Promise<Member[]> {
+  if (isDemo) return demoMembers;
+  const { data, error } = await supabase!.from('family_members').select('id, full_name, relation, birth_date, sex').order('created_at');
+  fail(error);
+  return (data ?? []) as Member[];
+}
+
+export async function addMember(input: { full_name: string; relation: Relation; birth_date: string | null; sex: 'male' | 'female' | null }) {
+  if (isDemo) {
+    const m: Member = { id: `m-${Date.now()}`, ...input };
+    demoMembers = [...demoMembers, m];
+    return m;
+  }
+  const { data: u } = await supabase!.auth.getUser();
+  const { data, error } = await supabase!
+    .from('family_members')
+    .insert({ ...input, owner_id: u.user?.id, consent_at: new Date().toISOString() })
+    .select('id, full_name, relation, birth_date, sex')
+    .single();
+  fail(error);
+  return data as Member;
+}
+
+export async function createBooking(labId: string, memberId: string, testIds: string[], _method: PaymentMethod): Promise<Booking> {
+  if (isDemo) {
+    const { lab, items } = await getLabQuote(labId, testIds);
+    const member = demoMembers.find((m) => m.id === memberId)!;
+    const b: Booking = {
+      id: `b-${demoSeq}`,
+      code: `FH-${demoSeq++}`,
+      // Demo pretends the transfer was confirmed so the QR voucher can be previewed.
+      status: 'paid',
+      total_egp: items.reduce((a, i) => a + i.price_egp, 0),
+      created_at: new Date().toISOString(),
+      hold_until: new Date(Date.now() + 15 * 60_000).toISOString(),
+      lab: { id: lab.id, name_ar: lab.name_ar, address_ar: lab.address_ar },
+      member: { id: member.id, full_name: member.full_name },
+      items: items.map(({ name_ar, price_egp, result_hours, prep_ar }) => ({ name_ar, price_egp, result_hours, prep_ar })),
+    };
+    demoBookings = [b, ...demoBookings];
+    return b;
+  }
+  const { data, error } = await supabase!.rpc('create_booking', { p_lab: labId, p_member: memberId, p_test_ids: testIds });
+  fail(error);
+  return getBooking((data as { id: string }).id);
+}
+
+const BOOKING_SELECT =
+  'id, code, status, total_egp, created_at, hold_until, lab:labs(id, name_ar, address_ar), member:family_members(id, full_name), items:booking_items(price_egp, result_hours, test:tests(name_ar, prep_ar))';
+
+function mapBooking(r: any): Booking {
+  return {
+    ...r,
+    items: (r.items ?? []).map((i: any) => ({ name_ar: i.test.name_ar, prep_ar: i.test.prep_ar, price_egp: i.price_egp, result_hours: i.result_hours })),
+  };
+}
+
+export async function getBooking(id: string): Promise<Booking> {
+  if (isDemo) {
+    const b = demoBookings.find((x) => x.id === id);
+    if (!b) throw new Error('الحجز ده مش موجود.');
+    return b;
+  }
+  const { data, error } = await supabase!.from('bookings').select(BOOKING_SELECT).eq('id', id).single();
+  fail(error);
+  return mapBooking(data);
+}
+
+export async function listBookings(): Promise<Booking[]> {
+  if (isDemo) return demoBookings;
+  const { data, error } = await supabase!.from('bookings').select(BOOKING_SELECT).order('created_at', { ascending: false });
+  fail(error);
+  return (data ?? []).map(mapBooking);
+}
+
+export async function cancelBooking(id: string) {
+  if (isDemo) {
+    demoBookings = demoBookings.map((b) => (b.id === id ? { ...b, status: 'cancelled' } : b));
+    return;
+  }
+  const { error } = await supabase!.rpc('cancel_booking', { p_booking: id });
+  fail(error);
+}
