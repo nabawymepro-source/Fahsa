@@ -7,12 +7,13 @@ The final price for lab tests and scans, before you leave the house. Families co
 ```
 apps/mobile/          Family app (Expo SDK 58 + expo-router, Arabic RTL)
 apps/lab-web/         Lab dashboard (Vite + React): reception, bookings and results, prices
+apps/admin-web/       Admin dashboard (Vite + React): payments, refunds, labs, staff, settlements
 supabase/migrations/  Database schema, RLS, and RPCs (one Supabase project for every app)
 supabase/seed.sql     Sample data for development only (not real prices)
 supabase/tests/       RLS and booking-flow tests
 ```
 
-One Supabase project serves the family app, the lab dashboard, and the admin dashboard (next). Each user has a role in `profiles.role` (`customer` | `lab_staff` | `admin`), and RLS decides who can see what:
+One Supabase project serves the family app, the lab dashboard, and the admin dashboard. Each user has a role in `profiles.role` (`customer` | `lab_staff` | `admin`), and RLS decides who can see what:
 
 - **Prices are computed on the server only** (`create_booking`); the client never sends a price.
 - A lab only sees **paid** bookings for its own branches, and checks in the voucher via `check_in_voucher`.
@@ -51,11 +52,26 @@ npm run dev
 - **Bookings:** paid bookings only. Upload the result as a PDF or image, and the booking closes automatically.
 - **Prices:** edit the final price and result time, or pause a test.
 
-**Creating a lab staff account (until the admin dashboard exists):** create the user in Supabase Auth (email + password), then:
+**Creating a lab staff account:** create the user in Supabase Auth (email + password), then link them to their lab from the admin dashboard › Staff.
+
+## Admin dashboard
+
+```bash
+cd apps/admin-web
+npm install
+cp .env.example .env
+npm run dev
+```
+
+- **Payments:** match each InstaPay/wallet transfer against the booking code and amount, then confirm, and the voucher activates for the customer. Below that, cancelled bookings that need a refund.
+- **Labs:** add a lab, set the commission, turn it on or off, and open the areas.
+- **Staff:** link a staff email to their lab.
+- **Settlements:** what Fahsa owes each lab for completed visits in a period, with a CSV export.
+
+**The first admin** is created by hand once:
 
 ```sql
-update profiles set role = 'lab_staff' where id = '<user_id>';
-insert into lab_staff (lab_id, user_id) values ('<lab_id>', '<user_id>');
+update profiles set role = 'admin' where id = '<your_user_id>';
 ```
 
 ## Tests

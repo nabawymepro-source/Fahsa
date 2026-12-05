@@ -3,11 +3,12 @@
 \set ON_ERROR_STOP on
 
 -- Two customers, one lab staff member (lab A), one admin.
-insert into auth.users (id, phone, raw_user_meta_data) values
-  ('11111111-1111-1111-1111-111111111111', '+201000000001', '{"full_name":"أحمد"}'),
-  ('22222222-2222-2222-2222-222222222222', '+201000000002', '{"full_name":"منى"}'),
-  ('33333333-3333-3333-3333-333333333333', '+201000000003', '{}'),
-  ('44444444-4444-4444-4444-444444444444', '+201000000004', '{}');
+insert into auth.users (id, phone, email, raw_user_meta_data) values
+  ('11111111-1111-1111-1111-111111111111', '+201000000001', null, '{"full_name":"أحمد"}'),
+  ('22222222-2222-2222-2222-222222222222', '+201000000002', null, '{"full_name":"منى"}'),
+  ('33333333-3333-3333-3333-333333333333', '+201000000003', 'staff-a@lab.test', '{}'),
+  ('44444444-4444-4444-4444-444444444444', '+201000000004', 'admin@fahsa.test', '{}'),
+  ('55555555-5555-5555-5555-555555555555', null, 'new-staff@lab.test', '{}');
 update public.profiles set role = 'lab_staff' where id = '33333333-3333-3333-3333-333333333333';
 update public.profiles set role = 'admin'     where id = '44444444-4444-4444-4444-444444444444';
 insert into public.lab_staff values ('00000000-0000-0000-0000-00000000000a', '33333333-3333-3333-3333-333333333333');
@@ -142,6 +143,50 @@ select pg_temp.check((select count(*) from public.results) = 1, 'customer A: see
 reset role;
 select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
 select pg_temp.check((select count(*) from public.results) = 0, 'customer B: cannot see A''s result');
+reset role;
+
+-- 9. Admin tools.
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+do $$ begin
+  perform public.admin_link_staff('new-staff@lab.test', '00000000-0000-0000-0000-00000000000b');
+  raise exception 'FAIL: customer linked staff';
+exception when others then
+  if sqlerrm not like '%admin_only%' then raise; end if;
+  raise notice 'ok  customer: cannot use admin tools';
+end $$;
+reset role;
+
+select pg_temp.act_as('44444444-4444-4444-4444-444444444444');
+select pg_temp.check((select count(*) from public.bookings b join public.family_members m on m.id = b.member_id) >= 1, 'admin: sees patient names on bookings');
+select pg_temp.check(public.admin_link_staff('New-Staff@lab.test', '00000000-0000-0000-0000-00000000000b') = '55555555-5555-5555-5555-555555555555',
+  'admin: links a staff account by email (case-insensitive)');
+select pg_temp.check((select count(*) from public.admin_list_staff() where email = 'new-staff@lab.test') = 1, 'admin: staff list shows emails');
+select pg_temp.check((select role::text from public.profiles where id = '55555555-5555-5555-5555-555555555555') = 'lab_staff', 'admin: linked user becomes lab_staff');
+select pg_temp.check((select bookings from public.admin_settlement(current_date - 1, current_date) where lab_id = '00000000-0000-0000-0000-00000000000a') = 1,
+  'admin: settlement counts the checked-in booking');
+select pg_temp.check((select commission_egp from public.admin_settlement(current_date - 1, current_date) where lab_id = '00000000-0000-0000-0000-00000000000a') = 74,
+  'admin: commission = 12% of 620 = 74 (rounded)');
+select pg_temp.check((select payable_egp from public.admin_settlement(current_date - 1, current_date) where lab_id = '00000000-0000-0000-0000-00000000000a') = 546,
+  'admin: lab is owed 620 - 74 = 546');
+select public.admin_unlink_staff('55555555-5555-5555-5555-555555555555', '00000000-0000-0000-0000-00000000000b');
+select pg_temp.check((select role::text from public.profiles where id = '55555555-5555-5555-5555-555555555555') = 'customer', 'admin: unlinking the last lab returns the user to customer');
+reset role;
+
+-- 10. Cancel a paid booking → refund.
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+create temp table b_booking as
+  select * from public.create_booking('00000000-0000-0000-0000-00000000000b',
+    (select id from public.family_members where relation = 'self'), array(select id from public.tests where code = 'CBC'));
+reset role;
+select pg_temp.act_as('44444444-4444-4444-4444-444444444444');
+select public.confirm_payment((select id from b_booking), 'wallet', 'VC-1');
+reset role;
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+select pg_temp.check((select status::text from public.cancel_booking((select id from b_booking))) = 'cancelled', 'customer B: cancels a paid booking');
+reset role;
+select pg_temp.act_as('44444444-4444-4444-4444-444444444444');
+select pg_temp.check((select status::text from public.admin_mark_refunded((select id from b_booking), 'VC-R1')) = 'refunded', 'admin: records the refund');
+select pg_temp.check((select count(*) from public.payments where booking_id = (select id from b_booking) and status = 'refunded') = 1, 'admin: refund payment row written');
 reset role;
 
 \echo ALL RLS TESTS PASSED

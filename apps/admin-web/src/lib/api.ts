@@ -1,0 +1,204 @@
+// Data layer for the admin dashboard. Every write goes through admin-only RPCs or admin RLS policies.
+// Demo mode runs on in-memory sample data so the dashboard can be previewed without keys.
+import { createClient } from '@supabase/supabase-js';
+
+const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+export const isDemo = !url || !key;
+export const supabase = isDemo ? null : createClient(url!, key!);
+
+export type Status = 'pending_payment' | 'paid' | 'checked_in' | 'completed' | 'cancelled' | 'refunded';
+export type Method = 'instapay' | 'wallet' | 'card';
+export const METHOD_AR: Record<Method, string> = { instapay: 'InstaPay', wallet: 'محفظة موبايل', card: 'كارت' };
+
+export type AdminBooking = {
+  id: string; code: string; status: Status; total_egp: number; created_at: string; hold_until: string; paid_at: string | null;
+  lab_name: string; member_name: string; phone: string | null;
+};
+export type Lab = { id: string; name_ar: string; kind: 'lab' | 'radiology' | 'both'; area_id: string; address_ar: string | null; phone: string | null; hours_ar: string | null; home_visit: boolean; commission_pct: number; active: boolean };
+export type Area = { id: string; name_ar: string; active: boolean };
+export type Staff = { user_id: string; email: string; lab_id: string; lab_name: string };
+export type SettlementRow = { lab_id: string; lab_name: string; bookings: number; gross_egp: number; commission_egp: number; payable_egp: number };
+export type Overview = { pending: number; paidNotVisited: number; today: number; monthGross: number; monthCommission: number };
+
+function friendly(msg: string): string {
+  if (msg.includes('admin_only')) return 'الحساب ده مش أدمن.';
+  if (msg.includes('not_pending')) return 'الحجز ده اتأكد قبل كده أو اتلغى.';
+  if (msg.includes('not_refundable')) return 'الحجز ده مش ملغي بعد الدفع.';
+  if (msg.includes('user_not_found')) return 'مفيش حساب بالإيميل ده. اعمله الأول من Supabase Auth.';
+  if (msg.includes('lab_not_found')) return 'المعمل مش موجود.';
+  if (msg.includes('Invalid login')) return 'الإيميل أو كلمة السر غلط.';
+  return 'حصلت مشكلة. جرّب تاني بعد شوية.';
+}
+function fail(e: { message: string } | null) {
+  if (e) throw new Error(friendly(e.message));
+}
+
+// ───────── demo store ─────────
+const t = (minsAgo: number) => new Date(Date.now() - minsAgo * 60_000).toISOString();
+let dAreas: Area[] = [{ id: 'nasr_city', name_ar: 'مدينة نصر', active: true }, { id: 'faisal', name_ar: 'فيصل والهرم', active: false }];
+let dLabs: Lab[] = [
+  { id: 'lab-a', name_ar: 'معمل (أ) – مثال', kind: 'lab', area_id: 'nasr_city', address_ar: '[العنوان]', phone: null, hours_ar: '٨ ص – ١٠ م', home_visit: true, commission_pct: 12, active: true },
+  { id: 'lab-b', name_ar: 'معمل (ب) – مثال', kind: 'lab', area_id: 'nasr_city', address_ar: '[العنوان]', phone: null, hours_ar: '٩ ص – ٩ م', home_visit: false, commission_pct: 10, active: true },
+  { id: 'lab-c', name_ar: 'مركز (ج) – مثال', kind: 'both', area_id: 'nasr_city', address_ar: '[العنوان]', phone: null, hours_ar: '٢٤ ساعة', home_visit: false, commission_pct: 10, active: false },
+];
+let dBookings: AdminBooking[] = [
+  { id: 'b1', code: 'FH-1007', status: 'pending_payment', total_egp: 620, created_at: t(6), hold_until: t(-9), paid_at: null, lab_name: 'معمل (أ) – مثال', member_name: 'أحمد محمود', phone: '+201012345678' },
+  { id: 'b2', code: 'FH-1006', status: 'pending_payment', total_egp: 240, created_at: t(35), hold_until: t(20), paid_at: null, lab_name: 'معمل (ب) – مثال', member_name: 'منى علي', phone: '+201112223344' },
+  { id: 'b3', code: 'FH-1005', status: 'cancelled', total_egp: 185, created_at: t(600), hold_until: t(585), paid_at: t(590), lab_name: 'معمل (ب) – مثال', member_name: 'سامي فؤاد', phone: '+201223334455' },
+  { id: 'b4', code: 'FH-1004', status: 'completed', total_egp: 450, created_at: t(3000), hold_until: t(2985), paid_at: t(2990), lab_name: 'معمل (أ) – مثال', member_name: 'سامية حسن', phone: '+201001112223' },
+  { id: 'b5', code: 'FH-1003', status: 'checked_in', total_egp: 210, created_at: t(400), hold_until: t(385), paid_at: t(390), lab_name: 'معمل (أ) – مثال', member_name: 'يوسف أحمد', phone: '+201001112223' },
+  { id: 'b6', code: 'FH-1002', status: 'paid', total_egp: 220, created_at: t(200), hold_until: t(185), paid_at: t(190), lab_name: 'معمل (ب) – مثال', member_name: 'هالة سعيد', phone: '+201556667788' },
+];
+let dStaff: Staff[] = [{ user_id: 'u1', email: 'reception@lab-a.example', lab_id: 'lab-a', lab_name: 'معمل (أ) – مثال' }];
+let demoIn = false;
+
+// ───────── auth ─────────
+export async function currentSession() {
+  if (isDemo) return demoIn;
+  return !!(await supabase!.auth.getSession()).data.session;
+}
+export async function signIn(email: string, password: string) {
+  if (isDemo) { demoIn = true; return; }
+  const { error } = await supabase!.auth.signInWithPassword({ email, password });
+  fail(error);
+}
+export async function signOut() {
+  if (isDemo) demoIn = false;
+  else await supabase!.auth.signOut();
+}
+export async function amIAdmin(): Promise<boolean> {
+  if (isDemo) return true;
+  const { data: u } = await supabase!.auth.getUser();
+  const { data } = await supabase!.from('profiles').select('role').eq('id', u.user!.id).single();
+  return data?.role === 'admin';
+}
+
+// ───────── bookings / payments ─────────
+const SELECT = 'id, code, status, total_egp, created_at, hold_until, paid_at, lab:labs(name_ar), member:family_members(full_name), customer:profiles(phone)';
+const mapB = (r: any): AdminBooking => ({ ...r, lab_name: r.lab?.name_ar ?? '—', member_name: r.member?.full_name ?? '—', phone: r.customer?.phone ?? null });
+
+export async function listPending(): Promise<AdminBooking[]> {
+  if (isDemo) return dBookings.filter((b) => b.status === 'pending_payment');
+  const { data, error } = await supabase!.from('bookings').select(SELECT).eq('status', 'pending_payment').order('created_at', { ascending: false });
+  fail(error);
+  return (data ?? []).map(mapB);
+}
+export async function listToRefund(): Promise<AdminBooking[]> {
+  if (isDemo) return dBookings.filter((b) => b.status === 'cancelled' && b.paid_at);
+  const { data, error } = await supabase!.from('bookings').select(SELECT).eq('status', 'cancelled').not('paid_at', 'is', null).order('created_at', { ascending: false });
+  fail(error);
+  return (data ?? []).map(mapB);
+}
+export async function confirmPayment(id: string, method: Method, ref: string) {
+  if (!ref.trim()) throw new Error('اكتب رقم العملية من التحويل.');
+  if (isDemo) { dBookings = dBookings.map((b) => (b.id === id ? { ...b, status: 'paid', paid_at: new Date().toISOString() } : b)); return; }
+  const { error } = await supabase!.rpc('confirm_payment', { p_booking: id, p_method: method, p_ref: ref.trim() });
+  fail(error);
+}
+export async function markRefunded(id: string, ref: string) {
+  if (!ref.trim()) throw new Error('اكتب رقم عملية الاسترداد.');
+  if (isDemo) { dBookings = dBookings.map((b) => (b.id === id ? { ...b, status: 'refunded' } : b)); return; }
+  const { error } = await supabase!.rpc('admin_mark_refunded', { p_booking: id, p_ref: ref.trim() });
+  fail(error);
+}
+
+export async function overview(): Promise<Overview> {
+  const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
+  const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
+  if (isDemo) {
+    const done = dBookings.filter((b) => b.status === 'checked_in' || b.status === 'completed');
+    return {
+      pending: dBookings.filter((b) => b.status === 'pending_payment').length,
+      paidNotVisited: dBookings.filter((b) => b.status === 'paid').length,
+      today: dBookings.filter((b) => new Date(b.created_at) >= dayStart).length,
+      monthGross: done.reduce((a, b) => a + b.total_egp, 0),
+      monthCommission: Math.round(done.reduce((a, b) => a + b.total_egp * 0.12, 0)),
+    };
+  }
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  const [p, v, d, s] = await Promise.all([
+    supabase!.from('bookings').select('id', { count: 'exact', head: true }).eq('status', 'pending_payment'),
+    supabase!.from('bookings').select('id', { count: 'exact', head: true }).eq('status', 'paid'),
+    supabase!.from('bookings').select('id', { count: 'exact', head: true }).gte('created_at', dayStart.toISOString()),
+    supabase!.rpc('admin_settlement', { p_from: iso(monthStart), p_to: iso(new Date()) }),
+  ]);
+  fail(p.error); fail(v.error); fail(d.error); fail(s.error);
+  const rows = (s.data ?? []) as SettlementRow[];
+  return {
+    pending: p.count ?? 0, paidNotVisited: v.count ?? 0, today: d.count ?? 0,
+    monthGross: rows.reduce((a, r) => a + Number(r.gross_egp), 0),
+    monthCommission: rows.reduce((a, r) => a + Number(r.commission_egp), 0),
+  };
+}
+
+// ───────── labs ─────────
+export async function listAreas(): Promise<Area[]> {
+  if (isDemo) return dAreas;
+  const { data, error } = await supabase!.from('areas').select('*').order('name_ar');
+  fail(error);
+  return data as Area[];
+}
+export async function setAreaActive(id: string, active: boolean) {
+  if (isDemo) { dAreas = dAreas.map((a) => (a.id === id ? { ...a, active } : a)); return; }
+  const { error } = await supabase!.from('areas').update({ active }).eq('id', id);
+  fail(error);
+}
+export async function listLabs(): Promise<Lab[]> {
+  if (isDemo) return dLabs;
+  const { data, error } = await supabase!.from('labs').select('id, name_ar, kind, area_id, address_ar, phone, hours_ar, home_visit, commission_pct, active').order('name_ar');
+  fail(error);
+  return (data ?? []).map((l: any) => ({ ...l, commission_pct: Number(l.commission_pct) }));
+}
+export type LabInput = Omit<Lab, 'id'>;
+export function validateLab(l: LabInput): string | null {
+  if (l.name_ar.trim().length < 2) return 'اكتب اسم المعمل.';
+  if (!(l.commission_pct >= 0 && l.commission_pct <= 50)) return 'العمولة لازم تكون بين ٠ و ٥٠٪.';
+  return null;
+}
+export async function saveLab(id: string | null, l: LabInput) {
+  const v = validateLab(l);
+  if (v) throw new Error(v);
+  if (isDemo) {
+    dLabs = id ? dLabs.map((x) => (x.id === id ? { ...x, ...l } : x)) : [...dLabs, { ...l, id: `lab-${Date.now()}` }];
+    return;
+  }
+  const q = id ? supabase!.from('labs').update(l).eq('id', id) : supabase!.from('labs').insert(l);
+  const { error } = await q;
+  fail(error);
+}
+
+// ───────── staff ─────────
+export async function listStaff(): Promise<Staff[]> {
+  if (isDemo) return dStaff;
+  const { data, error } = await supabase!.rpc('admin_list_staff');
+  fail(error);
+  return data as Staff[];
+}
+export async function linkStaff(email: string, labId: string) {
+  if (!/^\S+@\S+\.\S+$/.test(email.trim())) throw new Error('اكتب إيميل صحيح.');
+  if (isDemo) {
+    const lab = dLabs.find((l) => l.id === labId)!;
+    dStaff = [...dStaff, { user_id: `u-${Date.now()}`, email: email.trim().toLowerCase(), lab_id: labId, lab_name: lab.name_ar }];
+    return;
+  }
+  const { error } = await supabase!.rpc('admin_link_staff', { p_email: email.trim(), p_lab: labId });
+  fail(error);
+}
+export async function unlinkStaff(userId: string, labId: string) {
+  if (isDemo) { dStaff = dStaff.filter((s) => !(s.user_id === userId && s.lab_id === labId)); return; }
+  const { error } = await supabase!.rpc('admin_unlink_staff', { p_user: userId, p_lab: labId });
+  fail(error);
+}
+
+// ───────── settlements ─────────
+export async function settlement(from: string, to: string): Promise<SettlementRow[]> {
+  if (isDemo) {
+    return [
+      { lab_id: 'lab-a', lab_name: 'معمل (أ) – مثال', bookings: 2, gross_egp: 660, commission_egp: 79, payable_egp: 581 },
+    ];
+  }
+  const { data, error } = await supabase!.rpc('admin_settlement', { p_from: from, p_to: to });
+  fail(error);
+  return ((data ?? []) as any[]).map((r) => ({ ...r, bookings: Number(r.bookings), gross_egp: Number(r.gross_egp), commission_egp: Number(r.commission_egp), payable_egp: Number(r.payable_egp) }));
+}
