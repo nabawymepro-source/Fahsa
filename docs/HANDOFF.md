@@ -22,6 +22,7 @@
 - **الـ APK شغال على بيانات مثال (Demo mode)،** لأن مفاتيح Supabase مش متحطوطة في `eas.json`. متوصّلوش بـ Supabase الحقيقي غير لما يبقى فيه معامل على المنصة وTwilio يتظبط، وإلا الأبلكيشن هيبان فاضي وتسجيل الدخول مش هيشتغل.
 
 ## الـ APK من غير expo.dev (6 ديسمبر 2026)
+- **متعملش APK غير لما صاحب المشروع يطلب بنفسه.**
 - ممكن نبني الـ APK جوه السيشن: Android SDK في `/opt/android-sdk` و JDK 17 (لو الكونتينر اتجدد لازم يتنزلوا تاني)، وبعدين `npx expo prebuild --platform android --no-install --clean` و `./gradlew assembleRelease` في `apps/mobile/android`. الـ host بتاع `repo.reactnative.dev` اتفتح في الـ environment.
 - الـ prebuild بيغيّر scripts في `package.json`، فرجّعها قبل الـ commit. التوقيع حاليًا debug key، يعني ينفع للتجربة بس ومينفعش يترفع على Google Play.
 
