@@ -23,6 +23,7 @@
 
 ## الـ APK من غير expo.dev (6 ديسمبر 2026)
 - **متعملش APK غير لما صاحب المشروع يطلب بنفسه.**
+- **رسايل الـ commit من غير أي ذكر لـ Claude**: من غير Co-Authored-By ولا Claude-Session.
 - ممكن نبني الـ APK جوه السيشن: Android SDK في `/opt/android-sdk` و JDK 17 (لو الكونتينر اتجدد لازم يتنزلوا تاني)، وبعدين `npx expo prebuild --platform android --no-install --clean` و `./gradlew assembleRelease` في `apps/mobile/android`. الـ host بتاع `repo.reactnative.dev` اتفتح في الـ environment.
 - الـ prebuild بيغيّر scripts في `package.json`، فرجّعها قبل الـ commit. التوقيع حاليًا debug key، يعني ينفع للتجربة بس ومينفعش يترفع على Google Play.
 
