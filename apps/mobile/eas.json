@@ -10,10 +10,20 @@
     },
     "preview": {
       "distribution": "internal",
-      "android": { "buildType": "apk" }
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_INSTAPAY_ADDRESS": "01092584737",
+        "EXPO_PUBLIC_WALLET_NUMBER": "01092584737"
+      }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_INSTAPAY_ADDRESS": "01092584737",
+        "EXPO_PUBLIC_WALLET_NUMBER": "01092584737"
+      }
     }
   },
   "submit": {

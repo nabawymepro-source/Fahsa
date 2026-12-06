@@ -3,6 +3,7 @@
 # ready to publish as one static site under any sub-path (e.g. a Claude artifact).
 # Usage: bash demo/build.sh   (run from the repo root; needs apps/*/node_modules installed)
 set -euo pipefail
+export EXPO_PUBLIC_INSTAPAY_ADDRESS="${EXPO_PUBLIC_INSTAPAY_ADDRESS:-01092584737}" EXPO_PUBLIC_WALLET_NUMBER="${EXPO_PUBLIC_WALLET_NUMBER:-01092584737}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/demo/dist"
 rm -rf "$OUT" && mkdir -p "$OUT"
