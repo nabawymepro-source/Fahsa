@@ -35,7 +35,7 @@
 ## Supabase (المشروع الحقيقي)
 - المشروع: **fahsa**، رقمه `pgdsbqkxkvswxbiptnil`، في Organization «Startup»، ومنطقته eu-central-1.
 - اللينك: https://pgdsbqkxkvswxbiptnil.supabase.co
-- الـ 6 migrations اتطبقوا، و pg_cron شغال، والـ bucket بتاع النتايج (results) موجود.
+- الـ migrations كلها اتطبقت، و pg_cron شغال، والـ bucket بتاع النتايج (results) موجود.
 - عليه 25 تحليل وأشعة، ومنطقتين: مدينة نصر شغالة، وفيصل لسه «قريب». **مفيش معامل.**
 - الأدمن: nabawy.info@gmail.com (role = admin).
 - ملفات `.env` مش في الـ repo. اعملها تاني من `.env.example`، واستخدم الـ publishable key من Supabase.
