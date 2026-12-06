@@ -37,11 +37,11 @@ function fail(e: { message: string } | null) {
 
 // ───────── demo store ─────────
 const t = (minsAgo: number) => new Date(Date.now() - minsAgo * 60_000).toISOString();
-let dAreas: Area[] = [{ id: 'nasr_city', name_ar: 'مدينة نصر', active: true }, { id: 'faisal', name_ar: 'فيصل والهرم', active: false }];
+let dAreas: Area[] = [{ id: 'smouha', name_ar: 'سموحة وسيدي جابر', active: true }, { id: 'nasr_city', name_ar: 'مدينة نصر', active: false }, { id: 'faisal', name_ar: 'فيصل والهرم', active: false }];
 let dLabs: Lab[] = [
-  { id: 'lab-a', name_ar: 'معمل (أ) – مثال', kind: 'lab', area_id: 'nasr_city', address_ar: '[العنوان]', phone: null, hours_ar: '٨ ص – ١٠ م', home_visit: true, commission_pct: 12, active: true },
-  { id: 'lab-b', name_ar: 'معمل (ب) – مثال', kind: 'lab', area_id: 'nasr_city', address_ar: '[العنوان]', phone: null, hours_ar: '٩ ص – ٩ م', home_visit: false, commission_pct: 10, active: true },
-  { id: 'lab-c', name_ar: 'مركز (ج) – مثال', kind: 'both', area_id: 'nasr_city', address_ar: '[العنوان]', phone: null, hours_ar: '٢٤ ساعة', home_visit: false, commission_pct: 10, active: false },
+  { id: 'lab-a', name_ar: 'معمل (أ) – مثال', kind: 'lab', area_id: 'smouha', address_ar: '[العنوان]', phone: null, hours_ar: '٨ ص – ١٠ م', home_visit: true, commission_pct: 12, active: true },
+  { id: 'lab-b', name_ar: 'معمل (ب) – مثال', kind: 'lab', area_id: 'smouha', address_ar: '[العنوان]', phone: null, hours_ar: '٩ ص – ٩ م', home_visit: false, commission_pct: 10, active: true },
+  { id: 'lab-c', name_ar: 'مركز (ج) – مثال', kind: 'both', area_id: 'smouha', address_ar: '[العنوان]', phone: null, hours_ar: '٢٤ ساعة', home_visit: false, commission_pct: 10, active: false },
 ];
 let dBookings: AdminBooking[] = [
   { id: 'b1', code: 'FH-1007', status: 'pending_payment', total_egp: 620, created_at: t(6), hold_until: t(-9), paid_at: null, lab_name: 'معمل (أ) – مثال', member_name: 'أحمد محمود', phone: '+201012345678' },

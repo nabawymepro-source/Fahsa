@@ -27,11 +27,11 @@ select pg_temp.check((select count(*) from public.family_members where owner_id 
 
 -- 2. Anonymous visitors can compare prices (needed for the landing/search before login).
 select pg_temp.act_as(null);
-select pg_temp.check((select count(*) from public.compare_labs(array(select id from public.tests where code in ('CBC','VITD')), 'nasr_city')) = 3,
+select pg_temp.check((select count(*) from public.compare_labs(array(select id from public.tests where code in ('CBC','VITD')), 'smouha')) = 3,
   'anon: compare CBC+VITD returns the 3 labs that offer both');
-select pg_temp.check((select total_egp from public.compare_labs(array(select id from public.tests where code in ('CBC','VITD')), 'nasr_city') limit 1) = 620,
+select pg_temp.check((select total_egp from public.compare_labs(array(select id from public.tests where code in ('CBC','VITD')), 'smouha') limit 1) = 620,
   'anon: cheapest total is 170+450 = 620');
-select pg_temp.check((select count(*) from public.compare_labs(array(select id from public.tests where code in ('CBC','USABD')), 'nasr_city')) = 1,
+select pg_temp.check((select count(*) from public.compare_labs(array(select id from public.tests where code in ('CBC','USABD')), 'smouha')) = 1,
   'anon: only the lab offering every requested test is returned');
 select pg_temp.check((select count(*) from public.family_members) = 0, 'anon: sees no family members');
 reset role;

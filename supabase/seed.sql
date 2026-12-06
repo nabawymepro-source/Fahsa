@@ -1,7 +1,9 @@
 -- Seed data for local development ONLY. Lab names and prices are placeholders, not real quotes.
 insert into public.areas (id, name_ar, active) values
-  ('nasr_city', 'مدينة نصر', true),
-  ('faisal',    'فيصل والهرم', false);
+  ('smouha',    'سموحة وسيدي جابر', true),
+  ('nasr_city', 'مدينة نصر', false),
+  ('faisal',    'فيصل والهرم', false)
+on conflict (id) do update set name_ar = excluded.name_ar, active = excluded.active;
 
 insert into public.tests (code, name_ar, name_en, kind, prep_ar, popular) values
   ('CBC',   'صورة دم كاملة',        'Complete Blood Count', 'lab', null,            true),
@@ -14,9 +16,9 @@ insert into public.tests (code, name_ar, name_en, kind, prep_ar, popular) values
   ('USABD', 'سونار بطن وحوض',       'Abdomen & Pelvis US',  'radiology', 'مثانة مليانة', true);
 
 insert into public.labs (id, name_ar, kind, area_id, address_ar, hours_ar, home_visit, commission_pct, active) values
-  ('00000000-0000-0000-0000-00000000000a', 'معمل (أ) – مثال', 'lab',  'nasr_city', '[العنوان]', '٨ ص – ١٠ م', true,  12, true),
-  ('00000000-0000-0000-0000-00000000000b', 'معمل (ب) – مثال', 'lab',  'nasr_city', '[العنوان]', '٩ ص – ٩ م',  false, 10, true),
-  ('00000000-0000-0000-0000-00000000000c', 'مركز (ج) – مثال', 'both', 'nasr_city', '[العنوان]', '٢٤ ساعة',    false, 10, true);
+  ('00000000-0000-0000-0000-00000000000a', 'معمل (أ) – مثال', 'lab',  'smouha', '[العنوان]', '٨ ص – ١٠ م', true,  12, true),
+  ('00000000-0000-0000-0000-00000000000b', 'معمل (ب) – مثال', 'lab',  'smouha', '[العنوان]', '٩ ص – ٩ م',  false, 10, true),
+  ('00000000-0000-0000-0000-00000000000c', 'مركز (ج) – مثال', 'both', 'smouha', '[العنوان]', '٢٤ ساعة',    false, 10, true);
 
 insert into public.lab_prices (lab_id, test_id, price_egp, result_hours)
 select l.id, t.id, p.price, p.hours
