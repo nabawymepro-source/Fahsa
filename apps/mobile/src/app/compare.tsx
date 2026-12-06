@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { BackHeader, Badge, Button, Chip, ErrorNote, Footer, Row, Screen, Txt } from '@/components/ui';
 import { AREA_NAME, compareLabs, listTests } from '@/lib/api';
-import { egp, resultTime } from '@/lib/format';
+import { arNum, egp, resultTime } from '@/lib/format';
 import { isDemo } from '@/lib/supabase';
 import type { LabQuote } from '@/lib/types';
 import { colors } from '@/theme';
@@ -90,7 +90,10 @@ export default function CompareScreen() {
             <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <View style={{ flex: 1 }}>
                 <Txt variant="heading">{q.name_ar}</Txt>
-                <Txt variant="small">{q.hours_ar ? `مفتوح ${q.hours_ar}` : ''}{q.home_visit ? ' · زيارة منزلية' : ''}</Txt>
+                <Txt variant="small">
+                  {q.avg_stars ? <Txt variant="small" style={{ color: colors.apricot }}>★ {arNum(q.avg_stars.toFixed(1))} ({arNum(q.reviews ?? 0)}) · </Txt> : null}
+                  {q.hours_ar ? `مفتوح ${q.hours_ar}` : ''}{q.home_visit ? ' · زيارة منزلية' : ''}
+                </Txt>
               </View>
               {q.total_egp === cheapest ? <Badge label="الأوفر" /> : null}
             </Row>

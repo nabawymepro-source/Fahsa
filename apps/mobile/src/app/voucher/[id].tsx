@@ -4,8 +4,8 @@ import { ActivityIndicator, Alert, Platform, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { BackHeader, Button, ErrorNote, Row, Screen, Txt } from '@/components/ui';
-import { cancelBooking, demoConfirmPayment, getBooking } from '@/lib/api';
-import { egp } from '@/lib/format';
+import { cancelBooking, demoCompleteVisit, demoConfirmPayment, getBooking, rateBooking } from '@/lib/api';
+import { egp, visitLabel } from '@/lib/format';
 import { isDemo } from '@/lib/supabase';
 import { STATUS_AR, type Booking, type PaymentMethod } from '@/lib/types';
 import { colors, fonts } from '@/theme';
@@ -82,6 +82,8 @@ export default function VoucherScreen() {
             <Field label="المريض" value={b.member.full_name} />
             <Field label="المبلغ" value={`${egp(b.total_egp)} · ${STATUS_AR[b.status]}`} />
             <Field label="التحضير" value={prep} />
+            <Field label="الميعاد" value={b.visit_at ? visitLabel(b.visit_at) : 'أي وقت في مواعيد المعمل'} />
+            {b.home_visit ? <Field label="زيارة منزلية" value={b.home_address ?? ''} wide /> : null}
           </View>
           <View style={{ height: 2, marginHorizontal: 24, borderTopWidth: 2, borderStyle: 'dashed', borderTopColor: colors.line }} />
           <View style={{ padding: 16, alignItems: 'center', gap: 8 }}>
@@ -93,12 +95,19 @@ export default function VoucherScreen() {
               <>
                 <QRCode value={b.code} size={140} color={colors.ink} backgroundColor="#fff" />
                 <Txt variant="small" style={{ textAlign: 'center' }}>قدّم القسيمة دي في الاستقبال</Txt>
+                {isDemo && b.status === 'paid' ? (
+                  <Button kind="ghost" style={{ alignSelf: 'stretch' }} label="تجريبي: اعتبر الزيارة تمت" onPress={async () => { await demoCompleteVisit(id); setB(await getBooking(id)); }} />
+                ) : null}
               </>
             ) : (
               <PayInstructions code={b.code} amount={egp(b.total_egp)} method={method} onDemoPaid={async () => { await demoConfirmPayment(id); setB(await getBooking(id)); }} />
             )}
           </View>
         </View>
+      ) : null}
+
+      {b && (b.status === 'checked_in' || b.status === 'completed') ? (
+        <RateVisit stars={b.my_stars ?? null} onRate={async (n) => { await rateBooking(id, n); setB(await getBooking(id)); }} />
       ) : null}
 
       {cancellable ? (
@@ -114,9 +123,9 @@ export default function VoucherScreen() {
   );
 }
 
-function Field({ label, value }: { label: string; value: string }) {
+function Field({ label, value, wide }: { label: string; value: string; wide?: boolean }) {
   return (
-    <View style={{ width: '50%', paddingLeft: 8 }}>
+    <View style={{ width: wide ? '100%' : '50%', paddingLeft: 8 }}>
       <Txt variant="small">{label}</Txt>
       <Txt variant="bodyBold">{value}</Txt>
     </View>
@@ -153,6 +162,28 @@ function PayInstructions({ code, amount, method, onDemoPaid }: { code: string; a
       {isDemo ? (
         <Button kind="ghost" label="تجريبي: اعتبر الفلوس وصلت" onPress={onDemoPaid} />
       ) : null}
+    </View>
+  );
+}
+
+function RateVisit({ stars, onRate }: { stars: number | null; onRate: (n: number) => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <View style={{ backgroundColor: colors.inkSurface, borderRadius: 18, padding: 14, gap: 8, alignItems: 'center' }}>
+      <Txt variant="bodyBold" style={{ color: '#fff', textAlign: 'center' }}>{stars ? 'شكرًا على تقييمك' : 'إيه رأيك في المعمل؟'}</Txt>
+      <Row gap={6}>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <Txt
+            key={n}
+            accessibilityRole="button"
+            accessibilityLabel={`${n} من ٥`}
+            onPress={busy ? undefined : async () => { setBusy(true); try { await onRate(n); } finally { setBusy(false); } }}
+            style={{ fontSize: 28, lineHeight: 34, color: stars && n <= stars ? colors.mintGlow : colors.onInkMuted, textAlign: 'center' }}>
+            ★
+          </Txt>
+        ))}
+      </Row>
+      {!stars ? <Txt variant="small" style={{ color: colors.onInkMuted, textAlign: 'center' }}>تقييمك بيساعد عيلات تانية تختار</Txt> : null}
     </View>
   );
 }

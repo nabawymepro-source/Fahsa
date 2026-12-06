@@ -247,4 +247,57 @@ select pg_temp.act_as('44444444-4444-4444-4444-444444444444');
 select pg_temp.check((select count(*) from public.account_deletion_requests) = 1, 'admin: sees deletion requests');
 reset role;
 
+-- 15. Visit time & home visit.
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+create temp table v_booking as
+  select * from public.create_booking('00000000-0000-0000-0000-00000000000a',
+    (select id from public.family_members where relation = 'self'), array(select id from public.tests where code = 'CBC'),
+    now() + interval '1 day', true, '  ١٢ شارع فوزي معاذ، سموحة ');
+select pg_temp.check((select home_visit and home_address = '١٢ شارع فوزي معاذ، سموحة' and visit_at > now() from v_booking), 'customer: home visit with time and trimmed address');
+do $$ begin
+  perform public.create_booking('00000000-0000-0000-0000-00000000000b',
+    (select id from public.family_members where relation = 'self'), array(select id from public.tests where code = 'CBC'), null, true, 'x');
+  raise exception 'FAIL: home visit at a lab without it';
+exception when others then if sqlerrm not like '%no_home_visit%' then raise; end if; raise notice 'ok  customer: no home visit where the lab does not offer it';
+end $$;
+do $$ begin
+  perform public.create_booking('00000000-0000-0000-0000-00000000000a',
+    (select id from public.family_members where relation = 'self'), array(select id from public.tests where code = 'CBC'), null, true, '  ');
+  raise exception 'FAIL: home visit without address';
+exception when others then if sqlerrm not like '%address_required%' then raise; end if; raise notice 'ok  customer: home visit needs an address';
+end $$;
+do $$ begin
+  perform public.create_booking('00000000-0000-0000-0000-00000000000a',
+    (select id from public.family_members where relation = 'self'), array(select id from public.tests where code = 'CBC'), now() - interval '1 day');
+  raise exception 'FAIL: visit in the past';
+exception when others then if sqlerrm not like '%bad_visit_time%' then raise; end if; raise notice 'ok  customer: visit time cannot be in the past';
+end $$;
+-- 16. Reviews.
+do $$ begin
+  perform public.rate_booking((select id from v_booking), 5, 'x');
+  raise exception 'FAIL: rated before visiting';
+exception when others then if sqlerrm not like '%not_visited_yet%' then raise; end if; raise notice 'ok  customer: cannot rate before the visit';
+end $$;
+reset role;
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
+select public.rate_booking((select id from a_booking), 4, ' كويس ');
+select public.rate_booking((select id from a_booking), 5, 'ممتاز');
+select pg_temp.check((select count(*) from public.lab_reviews) = 1 and (select stars from public.lab_reviews) = 5, 'customer A: rates a completed visit, rating again updates it');
+reset role;
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+select pg_temp.check((select count(*) from public.lab_reviews) = 0, 'customer B: cannot read A''s review');
+do $$ begin
+  perform public.rate_booking((select id from a_booking), 1, 'x');
+  raise exception 'FAIL: rated someone else''s booking';
+exception when insufficient_privilege then raise notice 'ok  customer B: cannot rate A''s booking';
+end $$;
+reset role;
+select pg_temp.act_as(null);
+select pg_temp.check((select avg_stars from public.lab_ratings() where lab_id = '00000000-0000-0000-0000-00000000000a') = 5, 'anon: sees the average rating only');
+select pg_temp.check((select count(*) from public.lab_reviews) = 0, 'anon: cannot read reviews');
+reset role;
+select pg_temp.act_as('33333333-3333-3333-3333-333333333333');
+select pg_temp.check((select count(*) from public.lab_reviews) = 1, 'lab A staff: reads reviews of its lab');
+reset role;
+
 \echo ALL RLS TESTS PASSED

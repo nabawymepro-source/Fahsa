@@ -5,7 +5,7 @@ import { Pressable, View } from 'react-native';
 import { BottomNav } from '@/components/bottom-nav';
 import { Badge, Button, ErrorNote, Row, Screen, Txt } from '@/components/ui';
 import { listBookings } from '@/lib/api';
-import { egp } from '@/lib/format';
+import { egp, visitLabel } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { STATUS_AR, type Booking } from '@/lib/types';
 import { colors } from '@/theme';
@@ -50,6 +50,11 @@ export default function BookingsScreen() {
               <Badge label={STATUS_AR[b.status]} tone={b.status === 'pending_payment' ? 'apricot' : 'mint'} />
             </Row>
             <Txt variant="small">{b.lab.name_ar} · {b.member.full_name} · {b.code}</Txt>
+            {b.visit_at || b.home_visit ? (
+              <Txt variant="small" style={{ color: colors.ink2 }}>
+                {b.home_visit ? 'زيارة منزلية' : 'في المعمل'}{b.visit_at ? ` · ${visitLabel(b.visit_at)}` : ''}
+              </Txt>
+            ) : null}
             <Txt variant="heading">{egp(b.total_egp)}</Txt>
           </Pressable>
         ))}

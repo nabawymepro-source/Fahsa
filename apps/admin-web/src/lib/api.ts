@@ -211,3 +211,36 @@ export async function recordPayout(labId: string, from: string, to: string, amou
   const { error } = await supabase!.rpc('admin_record_payout', { p_lab: labId, p_from: from, p_to: to, p_amount: amount, p_ref: ref.trim() });
   fail(error);
 }
+
+// ───────── account deletion requests & reviews ─────────
+export type DeletionRequest = { user_id: string; phone: string | null; requested_at: string };
+export type Review = { booking_id: string; lab_name: string; stars: number; comment: string | null; created_at: string };
+
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+const dDeletions: DeletionRequest[] = [{ user_id: 'u-demo', phone: '+201001234567', requested_at: hoursAgo(30) }];
+const dReviews: Review[] = [
+  { booking_id: 'b1', lab_name: 'معمل (أ) – مثال', stars: 5, comment: 'السحب كان سريع والنتيجة نزلت في ميعادها.', created_at: hoursAgo(5) },
+  { booking_id: 'b2', lab_name: 'معمل (ب) – مثال', stars: 4, comment: null, created_at: hoursAgo(28) },
+  { booking_id: 'b3', lab_name: 'معمل (أ) – مثال', stars: 3, comment: 'استنيت نص ساعة في الاستقبال.', created_at: hoursAgo(70) },
+];
+
+export async function listDeletionRequests(): Promise<DeletionRequest[]> {
+  if (isDemo) return dDeletions;
+  const { data, error } = await supabase!
+    .from('account_deletion_requests')
+    .select('user_id, requested_at, profile:profiles(phone)')
+    .order('requested_at');
+  fail(error);
+  return (data ?? []).map((r: any) => ({ user_id: r.user_id, requested_at: r.requested_at, phone: r.profile?.phone ?? null }));
+}
+
+export async function listReviews(): Promise<Review[]> {
+  if (isDemo) return dReviews;
+  const { data, error } = await supabase!
+    .from('lab_reviews')
+    .select('booking_id, stars, comment, created_at, lab:labs(name_ar)')
+    .order('created_at', { ascending: false })
+    .limit(200);
+  fail(error);
+  return (data ?? []).map((r: any) => ({ ...r, lab_name: r.lab?.name_ar ?? '—' }));
+}

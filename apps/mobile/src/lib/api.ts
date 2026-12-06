@@ -1,7 +1,7 @@
 // Single data API for the app. With Supabase keys it talks to the real backend (RLS + RPCs in
 // supabase/migrations); without keys it runs on in-memory sample data so the UI can be previewed.
 import { isDemo, supabase } from './supabase';
-import type { AppNotification, Booking, LabItem, LabQuote, Member, PaymentMethod, Relation, ResultItem, Test } from './types';
+import type { AppNotification, Booking, LabItem, LabQuote, Member, PaymentMethod, Relation, ResultItem, Test, VisitChoice } from './types';
 
 export const AREA = 'smouha';
 export const AREA_NAME = 'سموحة وسيدي جابر';
@@ -36,6 +36,7 @@ const demoPrices: { lab: string; test: string; price: number; hours: number }[] 
 let demoMembers: Member[] = [{ id: 'm-self', full_name: 'أنا', relation: 'self', birth_date: null, sex: null }];
 let demoBookings: Booking[] = [];
 let demoSeq = 1001;
+const demoRatings: Record<string, { avg_stars: number; reviews: number }> = { 'lab-a': { avg_stars: 4.7, reviews: 23 }, 'lab-b': { avg_stars: 4.3, reviews: 9 } };
 
 // ───────────────────────── helpers ─────────────────────────
 function fail(error: { message: string } | null): asserts error is null {
@@ -48,6 +49,10 @@ export function friendlyError(message: string): string {
   if (message.includes('lab_unavailable')) return 'المعمل ده مش متاح دلوقتي.';
   if (message.includes('not_authenticated')) return 'لازم تسجّل دخول الأول.';
   if (message.includes('cannot_cancel')) return 'الحجز ده مينفعش يتلغي دلوقتي.';
+  if (message.includes('bad_visit_time')) return 'اختار ميعاد في خلال الشهر الجاي.';
+  if (message.includes('no_home_visit')) return 'المعمل ده مش بيعمل زيارات منزلية.';
+  if (message.includes('address_required')) return 'اكتب العنوان عشان الزيارة المنزلية.';
+  if (message.includes('not_visited_yet')) return 'تقدر تقيّم بعد ما تعمل الفحص.';
   return 'حصلت مشكلة. جرّب تاني بعد شوية.';
 }
 
@@ -82,14 +87,24 @@ export async function compareLabs(testIds: string[]): Promise<LabQuote[]> {
           home_visit: l.home_visit,
           total_egp: ps.reduce((a, p) => a + p.price, 0),
           result_hours: Math.max(...ps.map((p) => p.hours)),
+          avg_stars: demoRatings[l.id]?.avg_stars ?? null,
+          reviews: demoRatings[l.id]?.reviews ?? 0,
         };
       })
       .filter((x): x is LabQuote => x !== null)
       .sort((a, b) => a.total_egp - b.total_egp);
   }
-  const { data, error } = await supabase!.rpc('compare_labs', { p_test_ids: testIds, p_area: AREA });
+  const [{ data, error }, { data: ratings }] = await Promise.all([
+    supabase!.rpc('compare_labs', { p_test_ids: testIds, p_area: AREA }),
+    supabase!.rpc('lab_ratings'),
+  ]);
   fail(error);
-  return (data ?? []) as LabQuote[];
+  const byLab = new Map((ratings ?? []).map((r: any) => [r.lab_id, r]));
+  return ((data ?? []) as LabQuote[]).map((q) => ({
+    ...q,
+    avg_stars: (byLab.get(q.lab_id) as any)?.avg_stars ?? null,
+    reviews: (byLab.get(q.lab_id) as any)?.reviews ?? 0,
+  }));
 }
 
 export async function getLabQuote(labId: string, testIds: string[]) {
@@ -143,7 +158,7 @@ export async function addMember(input: { full_name: string; relation: Relation; 
   return data as Member;
 }
 
-export async function createBooking(labId: string, memberId: string, testIds: string[], _method: PaymentMethod): Promise<Booking> {
+export async function createBooking(labId: string, memberId: string, testIds: string[], _method: PaymentMethod, visit: VisitChoice): Promise<Booking> {
   if (isDemo) {
     const { lab, items } = await getLabQuote(labId, testIds);
     const member = demoMembers.find((m) => m.id === memberId)!;
@@ -155,6 +170,8 @@ export async function createBooking(labId: string, memberId: string, testIds: st
       total_egp: items.reduce((a, i) => a + i.price_egp, 0),
       created_at: new Date().toISOString(),
       hold_until: new Date(Date.now() + 15 * 60_000).toISOString(),
+      ...visit,
+      my_stars: null,
       lab: { id: lab.id, name_ar: lab.name_ar, address_ar: lab.address_ar },
       member: { id: member.id, full_name: member.full_name },
       items: items.map(({ name_ar, price_egp, result_hours, prep_ar }) => ({ name_ar, price_egp, result_hours, prep_ar })),
@@ -162,17 +179,25 @@ export async function createBooking(labId: string, memberId: string, testIds: st
     demoBookings = [b, ...demoBookings];
     return b;
   }
-  const { data, error } = await supabase!.rpc('create_booking', { p_lab: labId, p_member: memberId, p_test_ids: testIds });
+  const { data, error } = await supabase!.rpc('create_booking', {
+    p_lab: labId,
+    p_member: memberId,
+    p_test_ids: testIds,
+    p_visit_at: visit.visit_at,
+    p_home_visit: visit.home_visit,
+    p_home_address: visit.home_address,
+  });
   fail(error);
   return getBooking((data as { id: string }).id);
 }
 
 const BOOKING_SELECT =
-  'id, code, status, total_egp, created_at, hold_until, lab:labs(id, name_ar, address_ar), member:family_members(id, full_name), items:booking_items(price_egp, result_hours, test:tests(name_ar, prep_ar))';
+  'id, code, status, total_egp, created_at, hold_until, visit_at, home_visit, home_address, review:lab_reviews(stars), lab:labs(id, name_ar, address_ar), member:family_members(id, full_name), items:booking_items(price_egp, result_hours, test:tests(name_ar, prep_ar))';
 
-function mapBooking(r: any): Booking {
+function mapBooking({ review, ...r }: any): Booking {
   return {
     ...r,
+    my_stars: (Array.isArray(review) ? review[0] : review)?.stars ?? null,
     items: (r.items ?? []).map((i: any) => ({ name_ar: i.test.name_ar, prep_ar: i.test.prep_ar, price_egp: i.price_egp, result_hours: i.result_hours })),
   };
 }
@@ -193,6 +218,21 @@ export async function listBookings(): Promise<Booking[]> {
   const { data, error } = await supabase!.from('bookings').select(BOOKING_SELECT).order('created_at', { ascending: false });
   fail(error);
   return (data ?? []).map(mapBooking);
+}
+
+/** Rate a visit (1–5 stars) after it happened. */
+export async function rateBooking(id: string, stars: number, comment?: string) {
+  if (isDemo) {
+    demoBookings = demoBookings.map((b) => (b.id === id ? { ...b, my_stars: stars } : b));
+    return;
+  }
+  const { error } = await supabase!.rpc('rate_booking', { p_booking: id, p_stars: stars, p_comment: comment ?? null });
+  fail(error);
+}
+
+/** Demo only: pretend the visit happened and the result is ready. */
+export async function demoCompleteVisit(id: string) {
+  demoBookings = demoBookings.map((b) => (b.id === id && b.status === 'paid' ? { ...b, status: 'completed' } : b));
 }
 
 /** Demo only: pretend the transfer arrived, so the QR voucher can be previewed. */

@@ -6,7 +6,8 @@ import { BackHeader, Button, Card, Chip, ErrorNote, Row, Screen, Txt } from '@/c
 import { createBooking, getLabQuote, listMembers } from '@/lib/api';
 import { egp } from '@/lib/format';
 import { useSession } from '@/lib/session';
-import { RELATION_AR, type Member, type PaymentMethod } from '@/lib/types';
+import { RELATION_AR, type Member, type PaymentMethod, type VisitChoice } from '@/lib/types';
+import { VisitPicker } from '@/components/visit-picker';
 import { colors } from '@/theme';
 
 // Card payments need a payment gateway (Paymob/Fawry), which isn't set up yet.
@@ -24,6 +25,7 @@ export default function CheckoutScreen() {
   const [members, setMembers] = useState<Member[]>([]);
   const [member, setMember] = useState<string | null>(null);
   const [method, setMethod] = useState<PaymentMethod>('instapay');
+  const [visit, setVisit] = useState<VisitChoice>({ visit_at: null, home_visit: false, home_address: null });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,10 +48,11 @@ export default function CheckoutScreen() {
 
   async function pay() {
     if (!member) return;
+    if (visit.home_visit && !visit.home_address?.trim()) return setError('اكتب العنوان عشان الزيارة المنزلية.');
     setBusy(true);
     setError(null);
     try {
-      const b = await createBooking(lab, member, testIds, method);
+      const b = await createBooking(lab, member, testIds, method, { ...visit, home_address: visit.home_visit ? visit.home_address?.trim() || null : null });
       router.replace({ pathname: '/voucher/[id]', params: { id: b.id, method } });
     } catch (e: any) {
       setError(e.message);
@@ -93,6 +96,9 @@ export default function CheckoutScreen() {
       {members.find((m) => m.id === member && m.relation !== 'self') ? (
         <Txt variant="small">{RELATION_AR[members.find((m) => m.id === member)!.relation]}</Txt>
       ) : null}
+
+      <Txt variant="label">هتروح إمتى؟</Txt>
+      <VisitPicker value={visit} onChange={setVisit} homeVisitAvailable={!!quote?.lab.home_visit} />
 
       <Txt variant="label">هتدفع إزاي؟</Txt>
       {METHODS.map((m) => {

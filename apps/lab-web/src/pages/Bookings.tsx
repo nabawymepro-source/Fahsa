@@ -76,6 +76,7 @@ export function Bookings({ labId, bookings, onChanged }: { labId: string; bookin
                 <th>الكود</th>
                 <th>المريض</th>
                 <th>الفحوصات</th>
+                <th>الميعاد</th>
                 <th>المبلغ</th>
                 <th>{filter === 'paid' ? 'اتدفع' : filter === 'checked_in' ? 'وصل' : 'خلصت'}</th>
                 <th><span className="visually-hidden">إجراء</span></th>
@@ -87,6 +88,11 @@ export function Bookings({ labId, bookings, onChanged }: { labId: string; bookin
                   <td className="num" dir="ltr" style={{ textAlign: 'right' }}>{b.code}</td>
                   <td>{b.member_name}</td>
                   <td>{b.tests.join('، ')}</td>
+                  <td>
+                    {b.visit_at ? visitTime(b.visit_at) : <span className="muted">أي وقت</span>}
+                    {b.home_visit ? <div className="badge" title={b.home_address ?? ''} style={{ marginTop: 4 }}>زيارة منزلية</div> : null}
+                    {b.home_visit && b.home_address ? <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{b.home_address}</div> : null}
+                  </td>
                   <td className="num">{egp(b.total_egp)}</td>
                   <td className="muted">{ago(filter === 'paid' ? b.paid_at : filter === 'checked_in' ? b.checked_in_at : b.completed_at)}</td>
                   <td>
@@ -105,4 +111,9 @@ export function Bookings({ labId, bookings, onChanged }: { labId: string; bookin
       <p className="muted">النتيجة لازم تكون PDF أو صورة، وأقصى حجم {arNum(MAX_RESULT_MB)} ميجا.</p>
     </>
   );
+}
+
+function visitTime(iso: string) {
+  const d = new Date(iso);
+  return d.toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric' });
 }

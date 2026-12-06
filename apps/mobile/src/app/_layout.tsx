@@ -4,7 +4,7 @@ import { LocaleProvider, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { I18nManager, Platform } from 'react-native';
+import { I18nManager, Platform, View } from 'react-native';
 
 import { SessionProvider } from '@/lib/session';
 import { colors } from '@/theme';
@@ -48,7 +48,16 @@ export default function RootLayout() {
     <LocaleProvider direction="rtl">
       <SessionProvider>
         <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
+        {Platform.OS === 'web' ? (
+          // On tablets and desktops keep the app at phone width, centred, like a device on the page.
+          <View style={{ flex: 1, backgroundColor: colors.line, alignItems: 'center' }}>
+            <View style={{ flex: 1, width: '100%', maxWidth: 480, backgroundColor: colors.bg, overflow: 'hidden' }}>
+              <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
+            </View>
+          </View>
+        ) : (
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
+        )}
       </SessionProvider>
     </LocaleProvider>
   );

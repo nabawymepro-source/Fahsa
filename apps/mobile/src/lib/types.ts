@@ -18,6 +18,9 @@ export type LabQuote = {
   home_visit: boolean;
   total_egp: number;
   result_hours: number;
+  /** Average stars from customers, null when nobody rated yet. */
+  avg_stars?: number | null;
+  reviews?: number;
 };
 
 export type LabItem = { test_id: string; name_ar: string; price_egp: number; result_hours: number; prep_ar: string | null };
@@ -41,12 +44,19 @@ export type Booking = {
   total_egp: number;
   created_at: string;
   hold_until: string;
+  visit_at: string | null;
+  home_visit: boolean;
+  home_address: string | null;
+  /** The customer's own rating of this visit, if any. */
+  my_stars?: number | null;
   lab: { id: string; name_ar: string; address_ar: string | null };
   member: { id: string; full_name: string };
   items: { name_ar: string; price_egp: number; result_hours: number; prep_ar: string | null }[];
 };
 
 export type PaymentMethod = 'instapay' | 'wallet' | 'card';
+
+export type VisitChoice = { visit_at: string | null; home_visit: boolean; home_address: string | null };
 
 export const RELATION_AR: Record<Relation, string> = {
   self: 'أنا',
