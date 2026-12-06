@@ -26,6 +26,10 @@
 - ممكن نبني الـ APK جوه السيشن: Android SDK في `/opt/android-sdk` و JDK 17 (لو الكونتينر اتجدد لازم يتنزلوا تاني)، وبعدين `npx expo prebuild --platform android --no-install --clean` و `./gradlew assembleRelease` في `apps/mobile/android`. الـ host بتاع `repo.reactnative.dev` اتفتح في الـ environment.
 - الـ prebuild بيغيّر scripts في `package.json`، فرجّعها قبل الـ commit. التوقيع حاليًا debug key، يعني ينفع للتجربة بس ومينفعش يترفع على Google Play.
 
+## نسخة العرض للعملاء (6 ديسمبر 2026)
+- فيه لينك واحد فيه تلات تابات: تطبيق العيلات، ولوحة المعمل، ولوحة الأدمن، وكلهم شغالين ببيانات مثال: https://claude.ai/artifact/Df6NwQ7FsjQzUTircdsQzF (artifact slug `667f3ddb-fa7b-4e4c-9d30-f0e6e99c16e4`). اللينك ده private لحد ما صاحب المشروع يعمله Share بنفسه.
+- عشان تبنيه تاني: `bash demo/build.sh` بيطلّع `demo/dist`، وبعدين اعمل publish للفولدر ده على نفس الـ artifact (`publish_files` بالـ slug ده، و`mode: "replace"`).
+
 ## حاجات اتعملت في التطبيق (6 ديسمبر 2026)
 - RTL على أندرويد: الـ plugin بتاع `expo-localization` بيجبر الاتجاه من أول فتحة. و`Txt` مبيحطش `textAlign: 'right'` على الموبايل، لأن RN بيعتبرها «end» وبيرسمها على الشمال.
 - مساحة شريط أندرويد اللي تحت محسوبة في `Screen`، والخطوط اتصغرت 13%.

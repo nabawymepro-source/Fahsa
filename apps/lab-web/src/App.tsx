@@ -52,7 +52,7 @@ export default function App() {
     <div className="shell">
       <nav className="side" aria-label="القايمة">
         <div className="brand">
-          <img src="/favicon.svg" width="32" height="32" alt="" />
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} width="32" height="32" alt="" />
           <div>فحصة<small>{lab.name_ar}</small></div>
         </div>
         {PAGES.map((p) => (
@@ -99,7 +99,7 @@ function Login({ onIn }: { onIn: () => void }) {
     <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 16 }}>
       <form className="card" onSubmit={submit} style={{ width: '100%', maxWidth: 420, display: 'grid', gap: 14, padding: 28 }}>
         <div className="brand" style={{ padding: 0 }}>
-          <img src="/favicon.svg" width="40" height="40" alt="" />
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} width="40" height="40" alt="" />
           <div>فحصة<small style={{ color: 'var(--muted)' }}>لوحة المعمل</small></div>
         </div>
         <h1 style={{ fontSize: 24 }}>تسجيل دخول الموظفين</h1>
