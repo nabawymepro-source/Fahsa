@@ -150,8 +150,8 @@ export async function createBooking(labId: string, memberId: string, testIds: st
     const b: Booking = {
       id: `b-${demoSeq}`,
       code: `FH-${demoSeq++}`,
-      // Demo pretends the transfer was confirmed so the QR voucher can be previewed.
-      status: 'paid',
+      // Starts unpaid like the real flow; the voucher screen has a demo button to "receive" the money.
+      status: 'pending_payment',
       total_egp: items.reduce((a, i) => a + i.price_egp, 0),
       created_at: new Date().toISOString(),
       hold_until: new Date(Date.now() + 15 * 60_000).toISOString(),
@@ -195,12 +195,24 @@ export async function listBookings(): Promise<Booking[]> {
   return (data ?? []).map(mapBooking);
 }
 
+/** Demo only: pretend the transfer arrived, so the QR voucher can be previewed. */
+export async function demoConfirmPayment(id: string) {
+  demoBookings = demoBookings.map((b) => (b.id === id && b.status === 'pending_payment' ? { ...b, status: 'paid' } : b));
+}
+
 export async function cancelBooking(id: string) {
   if (isDemo) {
     demoBookings = demoBookings.map((b) => (b.id === id ? { ...b, status: 'cancelled' } : b));
     return;
   }
   const { error } = await supabase!.rpc('cancel_booking', { p_booking: id });
+  fail(error);
+}
+
+/** Ask us to delete the account. An admin finishes it within 30 days. */
+export async function requestAccountDeletion() {
+  if (isDemo) return;
+  const { error } = await supabase!.rpc('request_account_deletion');
   fail(error);
 }
 

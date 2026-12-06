@@ -9,7 +9,7 @@
 - `apps/mobile`: تطبيق العيلات (Expo SDK 58).
 - `apps/lab-web`: لوحة المعمل.
 - `apps/admin-web`: لوحة الأدمن.
-- `supabase/migrations`: 5 migrations. الاختبارات (52) في `supabase/tests`، والـ CI على GitHub شغال.
+- `supabase/migrations`: 6 migrations (آخرها طلبات مسح الحساب). الاختبارات في `supabase/tests`، والـ CI على GitHub شغال.
 
 ## التصميم (اتغيّر 5 ديسمبر 2026)
 - الاتجاه: **«كريمي دافي»** بروح Function Health. خلفية كريمي `#F5F0E8`، وبرتقالي محروق `#B5552B` للأزرار، وأخضر `#2F7D4F` للحاجات الكويسة، وخط **Almarai** في كل حتة.
@@ -21,10 +21,21 @@
 - APK للتجربة: ابدأ البناء بـ Expo MCP (`build_run`، profile `preview`، gitRef `main`). البناء بياخد حوالي 20 دقيقة.
 - **الـ APK شغال على بيانات مثال (Demo mode)،** لأن مفاتيح Supabase مش متحطوطة في `eas.json`. متوصّلوش بـ Supabase الحقيقي غير لما يبقى فيه معامل على المنصة وTwilio يتظبط، وإلا الأبلكيشن هيبان فاضي وتسجيل الدخول مش هيشتغل.
 
+## الـ APK من غير expo.dev (6 ديسمبر 2026)
+- ممكن نبني الـ APK جوه السيشن: Android SDK في `/opt/android-sdk` و JDK 17 (لو الكونتينر اتجدد لازم يتنزلوا تاني)، وبعدين `npx expo prebuild --platform android --no-install --clean` و `./gradlew assembleRelease` في `apps/mobile/android`. الـ host بتاع `repo.reactnative.dev` اتفتح في الـ environment.
+- الـ prebuild بيغيّر scripts في `package.json`، فرجّعها قبل الـ commit. التوقيع حاليًا debug key، يعني ينفع للتجربة بس ومينفعش يترفع على Google Play.
+
+## حاجات اتعملت في التطبيق (6 ديسمبر 2026)
+- RTL على أندرويد: الـ plugin بتاع `expo-localization` بيجبر الاتجاه من أول فتحة. و`Txt` مبيحطش `textAlign: 'right'` على الموبايل، لأن RN بيعتبرها «end» وبيرسمها على الشمال.
+- مساحة شريط أندرويد اللي تحت محسوبة في `Screen`، والخطوط اتصغرت 13%.
+- تعليمات التحويل في القسيمة بتقرا `EXPO_PUBLIC_INSTAPAY_ADDRESS` و`EXPO_PUBLIC_WALLET_NUMBER`، والدفع بالكارت «قريبًا» لحد ما بوابة الدفع تتعمل. في الـ demo فيه زرار «اعتبر الفلوس وصلت».
+- شاشة «حسابي» (`/account`) فيها: تسجيل الخروج، و«امسح حسابي» اللي بيسجّل طلب في `account_deletion_requests` والأدمن بيمسحه خلال 30 يوم، والشروط والخصوصية (`/legal/terms` و`/legal/privacy`). النصوص دي مسودة ولازم محامي يراجعها.
+- لسه ناقص: بوابة دفع (Paymob)، وإشعارات push، واختيار موعد، وتقييم المعمل، وصفحة في لوحة الأدمن لطلبات مسح الحساب.
+
 ## Supabase (المشروع الحقيقي)
 - المشروع: **fahsa**، رقمه `pgdsbqkxkvswxbiptnil`، في Organization «Startup»، ومنطقته eu-central-1.
 - اللينك: https://pgdsbqkxkvswxbiptnil.supabase.co
-- الـ 5 migrations اتطبقوا، و pg_cron شغال، والـ bucket بتاع النتايج (results) موجود.
+- الـ 6 migrations اتطبقوا، و pg_cron شغال، والـ bucket بتاع النتايج (results) موجود.
 - عليه 25 تحليل وأشعة، ومنطقتين: مدينة نصر شغالة، وفيصل لسه «قريب». **مفيش معامل.**
 - الأدمن: nabawy.info@gmail.com (role = admin).
 - ملفات `.env` مش في الـ repo. اعملها تاني من `.env.example`، واستخدم الـ publishable key من Supabase.

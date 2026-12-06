@@ -9,10 +9,11 @@ import { useSession } from '@/lib/session';
 import { RELATION_AR, type Member, type PaymentMethod } from '@/lib/types';
 import { colors } from '@/theme';
 
-const METHODS: { id: PaymentMethod; title: string; sub: string }[] = [
+// Card payments need a payment gateway (Paymob/Fawry), which isn't set up yet.
+const METHODS: { id: PaymentMethod; title: string; sub: string; soon?: boolean }[] = [
   { id: 'instapay', title: 'InstaPay', sub: 'تحويل فوري من البنك' },
   { id: 'wallet', title: 'محفظة موبايل', sub: 'فودافون كاش، أورنج، إتصالات' },
-  { id: 'card', title: 'كارت بنك', sub: 'ميزة، فيزا، ماستركارد' },
+  { id: 'card', title: 'كارت بنك', sub: 'ميزة، فيزا، ماستركارد · قريبًا', soon: true },
 ];
 
 export default function CheckoutScreen() {
@@ -49,7 +50,7 @@ export default function CheckoutScreen() {
     setError(null);
     try {
       const b = await createBooking(lab, member, testIds, method);
-      router.replace({ pathname: '/voucher/[id]', params: { id: b.id } });
+      router.replace({ pathname: '/voucher/[id]', params: { id: b.id, method } });
     } catch (e: any) {
       setError(e.message);
     } finally {
@@ -100,9 +101,10 @@ export default function CheckoutScreen() {
           <Pressable
             key={m.id}
             accessibilityRole="radio"
-            accessibilityState={{ selected: on }}
+            accessibilityState={{ selected: on, disabled: !!m.soon }}
+            disabled={m.soon}
             onPress={() => setMethod(m.id)}
-            style={{ backgroundColor: colors.card, borderRadius: 16, padding: 11, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: on ? 2 : 1, borderColor: on ? colors.mint : colors.line }}>
+            style={{ opacity: m.soon ? 0.5 : 1, backgroundColor: colors.card, borderRadius: 16, padding: 11, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: on ? 2 : 1, borderColor: on ? colors.mint : colors.line }}>
             <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: on ? colors.mintText : colors.line, alignItems: 'center', justifyContent: 'center' }}>
               {on ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.mintText }} /> : null}
             </View>
@@ -116,7 +118,7 @@ export default function CheckoutScreen() {
 
       {error ? <ErrorNote message={error} /> : null}
       <Txt variant="small" style={{ color: colors.ink2 }}>لو لغيت قبل الفحص، فلوسك بترجعلك كاملة خلال ٤٨ ساعة.</Txt>
-      <Button label={`ادفع ${egp(total)}`} onPress={pay} loading={busy} disabled={!quote || !member} />
+      <Button label={`احجز وحوّل ${egp(total)}`} onPress={pay} loading={busy} disabled={!quote || !member} />
     </Screen>
   );
 }

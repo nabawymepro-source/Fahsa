@@ -227,4 +227,24 @@ select pg_temp.act_as('33333333-3333-3333-3333-333333333333');
 select pg_temp.check((select count(*) from public.lab_payouts) = 1, 'lab A: sees its own payout');
 reset role;
 
+-- 14. Account deletion requests.
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+select public.request_account_deletion();
+select public.request_account_deletion();
+select pg_temp.check((select count(*) from public.account_deletion_requests) = 1, 'customer: deletion request saved once and visible to its owner');
+reset role;
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
+select pg_temp.check((select count(*) from public.account_deletion_requests) = 0, 'other customer: cannot see someone else''s deletion request');
+reset role;
+select pg_temp.act_as(null);
+do $$ begin
+  perform public.request_account_deletion();
+  raise exception 'FAIL: anonymous deletion request';
+exception when insufficient_privilege then raise notice 'ok  anon: cannot request deletion';
+end $$;
+reset role;
+select pg_temp.act_as('44444444-4444-4444-4444-444444444444');
+select pg_temp.check((select count(*) from public.account_deletion_requests) = 1, 'admin: sees deletion requests');
+reset role;
+
 \echo ALL RLS TESTS PASSED

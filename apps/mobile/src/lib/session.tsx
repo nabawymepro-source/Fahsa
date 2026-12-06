@@ -5,6 +5,8 @@ import { isDemo, supabase } from './supabase';
 
 type Ctx = {
   signedIn: boolean;
+  /** The signed-in phone number, e.g. +201012345678. */
+  phone: string | null;
   ready: boolean;
   sendCode: (phoneE164: string) => Promise<void>;
   verifyCode: (phoneE164: string, code: string) => Promise<void>;
@@ -22,6 +24,7 @@ export function toE164(raw: string): string | null {
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [demoSignedIn, setDemoSignedIn] = useState(false);
+  const [demoPhone, setDemoPhone] = useState<string | null>(null);
   const [ready, setReady] = useState(isDemo);
 
   useEffect(() => {
@@ -37,6 +40,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const value: Ctx = {
     ready,
     signedIn: isDemo ? demoSignedIn : !!session,
+    phone: isDemo ? (demoSignedIn ? demoPhone : null) : session?.user.phone ? `+${session.user.phone.replace(/^\+/, '')}` : null,
     async sendCode(phone) {
       if (isDemo) return;
       const { error } = await supabase!.auth.signInWithOtp({ phone });
@@ -45,6 +49,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     async verifyCode(phone, code) {
       if (isDemo) {
         if (code.length !== 6) throw new Error('الكود ٦ أرقام.');
+        setDemoPhone(phone);
         setDemoSignedIn(true);
         return;
       }

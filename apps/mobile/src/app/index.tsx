@@ -59,8 +59,8 @@ export default function SearchScreen() {
           </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="ملف العيلة"
-            onPress={() => router.replace('/family')}
+            accessibilityLabel="حسابي"
+            onPress={() => router.push('/account')}
             style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.mintSoft, alignItems: 'center', justifyContent: 'center' }}>
             <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
               <Circle cx={12} cy={8} r={4} stroke={colors.mint} strokeWidth={2} />

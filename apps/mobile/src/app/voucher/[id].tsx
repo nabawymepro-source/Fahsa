@@ -4,13 +4,14 @@ import { ActivityIndicator, Alert, Platform, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { BackHeader, Button, ErrorNote, Row, Screen, Txt } from '@/components/ui';
-import { cancelBooking, getBooking } from '@/lib/api';
+import { cancelBooking, demoConfirmPayment, getBooking } from '@/lib/api';
 import { egp } from '@/lib/format';
-import { STATUS_AR, type Booking } from '@/lib/types';
+import { isDemo } from '@/lib/supabase';
+import { STATUS_AR, type Booking, type PaymentMethod } from '@/lib/types';
 import { colors, fonts } from '@/theme';
 
 export default function VoucherScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, method } = useLocalSearchParams<{ id: string; method?: PaymentMethod }>();
   const [b, setB] = useState<Booking | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -94,13 +95,7 @@ export default function VoucherScreen() {
                 <Txt variant="small" style={{ textAlign: 'center' }}>قدّم القسيمة دي في الاستقبال</Txt>
               </>
             ) : (
-              <>
-                <Txt variant="bodyBold" style={{ textAlign: 'center' }}>كمّل التحويل عشان القسيمة تتفعّل</Txt>
-                <Txt variant="small" style={{ textAlign: 'center' }}>
-                  حوّل {egp(b.total_egp)} واكتب كود الحجز {b.code} في ملاحظة التحويل. أول ما الفلوس توصل، الـ QR هيظهر هنا.
-                  {'\n'}الحجز محفوظ بنفس السعر لمدة ١٥ دقيقة.
-                </Txt>
-              </>
+              <PayInstructions code={b.code} amount={egp(b.total_egp)} method={method} onDemoPaid={async () => { await demoConfirmPayment(id); setB(await getBooking(id)); }} />
             )}
           </View>
         </View>
@@ -124,6 +119,40 @@ function Field({ label, value }: { label: string; value: string }) {
     <View style={{ width: '50%', paddingLeft: 8 }}>
       <Txt variant="small">{label}</Txt>
       <Txt variant="bodyBold">{value}</Txt>
+    </View>
+  );
+}
+
+// Where customers send the money until a payment gateway is connected. Set in .env / eas.json.
+const INSTAPAY = process.env.EXPO_PUBLIC_INSTAPAY_ADDRESS; // e.g. fahsa@instapay
+const WALLET = process.env.EXPO_PUBLIC_WALLET_NUMBER; // e.g. 01012345678 (Vodafone Cash)
+
+function PayInstructions({ code, amount, method, onDemoPaid }: { code: string; amount: string; method?: PaymentMethod; onDemoPaid: () => void }) {
+  const ways = [
+    { id: 'instapay', label: 'InstaPay', to: INSTAPAY },
+    { id: 'wallet', label: 'محفظة موبايل', to: WALLET },
+  ].filter((w) => !method || w.id === method);
+  return (
+    <View style={{ alignSelf: 'stretch', gap: 10 }}>
+      <Txt variant="bodyBold" style={{ textAlign: 'center' }}>حوّل {amount} عشان القسيمة تتفعّل</Txt>
+      {ways.map((w) => (
+        <View key={w.id} style={{ backgroundColor: colors.bg, borderRadius: 14, padding: 12, gap: 2 }}>
+          <Txt variant="small">حوّل على {w.label}</Txt>
+          <Txt selectable style={{ fontFamily: fonts.displayMedium, fontSize: 15, letterSpacing: 0.5 }}>
+            {w.to ?? 'الرقم لسه متضافش'}
+          </Txt>
+        </View>
+      ))}
+      <View style={{ backgroundColor: colors.apricotSoft, borderRadius: 14, padding: 12, gap: 2 }}>
+        <Txt variant="small">اكتب الكود ده في ملاحظة التحويل</Txt>
+        <Txt selectable style={{ fontFamily: fonts.displayMedium, fontSize: 15, letterSpacing: 1 }}>{code}</Txt>
+      </View>
+      <Txt variant="small" style={{ textAlign: 'center' }}>
+        أول ما الفلوس توصل، الـ QR هيظهر هنا. لو مدفعتش خلال ٢٤ ساعة، الحجز بيتلغى لوحده.
+      </Txt>
+      {isDemo ? (
+        <Button kind="ghost" label="تجريبي: اعتبر الفلوس وصلت" onPress={onDemoPaid} />
+      ) : null}
     </View>
   );
 }

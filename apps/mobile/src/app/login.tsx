@@ -104,7 +104,10 @@ export default function LoginScreen() {
         <Button label="ابعتلي الكود" onPress={onSend} loading={busy} disabled={!phone} />
       )}
       <Txt variant="small" style={{ textAlign: 'center' }}>
-        لما تكمّل، أنت موافق على الشروط وسياسة الخصوصية. بياناتك الصحية مش بنشاركها مع أي حد غير بموافقتك.
+        لما تكمّل، أنت موافق على{' '}
+        <Txt variant="small" style={{ color: colors.mintText }} onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'terms' } })}>الشروط</Txt>
+        {' '}و<Txt variant="small" style={{ color: colors.mintText }} onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'privacy' } })}>سياسة الخصوصية</Txt>.
+        بياناتك الصحية مش بنشاركها مع أي حد غير بموافقتك.
       </Txt>
     </Screen>
   );
