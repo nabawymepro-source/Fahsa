@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { BackHeader, Badge, Button, Chip, ErrorNote, Footer, Row, Screen, Txt } from '@/components/ui';
-import { compareLabs, listTests } from '@/lib/api';
+import { AREA_NAME, compareLabs, listTests } from '@/lib/api';
 import { egp, resultTime } from '@/lib/format';
 import { isDemo } from '@/lib/supabase';
 import type { LabQuote } from '@/lib/types';
@@ -59,7 +59,7 @@ export default function CompareScreen() {
           </Footer>
         ) : undefined
       }>
-      <BackHeader title={title || 'المقارنة'} subtitle={quotes ? `${quotes.length} معامل في مدينة نصر · كل الأسعار نهائية` : undefined} />
+      <BackHeader title={title || 'المقارنة'} subtitle={quotes ? `${quotes.length} معامل في ${AREA_NAME} · كل الأسعار نهائية` : undefined} />
 
       <Row>
         <Chip label="الأرخص" selected={sort === 'cheapest'} onPress={() => setSort('cheapest')} />

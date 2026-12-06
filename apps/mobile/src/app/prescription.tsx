@@ -8,7 +8,7 @@ import { colors } from '@/theme';
 const WHATSAPP = process.env.EXPO_PUBLIC_WHATSAPP_NUMBER; // e.g. 2010XXXXXXXX
 
 export default function PrescriptionScreen() {
-  const text = encodeURIComponent('أهلًا فحصة، دي صورة الروشتة. عايز أعرف الأسعار في مدينة نصر.');
+  const text = encodeURIComponent('أهلًا فحصة، دي صورة الروشتة. عايز أعرف الأسعار في سموحة وسيدي جابر.');
   return (
     <Screen>
       <BackHeader title="صوّر الروشتة" />

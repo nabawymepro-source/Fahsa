@@ -7,7 +7,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { BottomNav } from '@/components/bottom-nav';
 import { NoticeBanner } from '@/components/notice';
 import { Button, ErrorNote, Footer, Row, Screen, Txt } from '@/components/ui';
-import { listTests } from '@/lib/api';
+import { AREA_NAME, listTests } from '@/lib/api';
 import { egp } from '@/lib/format';
 import { isDemo } from '@/lib/supabase';
 import type { Test } from '@/lib/types';
@@ -54,7 +54,7 @@ export default function SearchScreen() {
               <Svg width={12} height={12} viewBox="0 0 24 24" fill="none">
                 <Path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" stroke={colors.muted} strokeWidth={2.2} />
               </Svg>
-              <Txt variant="small">مدينة نصر{isDemo ? ' · بيانات مثال' : ''}</Txt>
+              <Txt variant="small">{AREA_NAME}{isDemo ? ' · بيانات مثال' : ''}</Txt>
             </Row>
           </View>
           <Pressable

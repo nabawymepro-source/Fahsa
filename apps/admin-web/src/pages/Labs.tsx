@@ -4,7 +4,7 @@ import { listAreas, listLabs, saveLab, setAreaActive, type Area, type Lab, type 
 import { arNum } from '../lib/format';
 
 const KIND_AR = { lab: 'معمل تحاليل', radiology: 'مركز أشعة', both: 'تحاليل وأشعة' } as const;
-const empty: LabInput = { name_ar: '', kind: 'lab', area_id: 'nasr_city', address_ar: '', phone: '', hours_ar: '', home_visit: false, commission_pct: 10, active: false };
+const empty: LabInput = { name_ar: '', kind: 'lab', area_id: 'smouha', address_ar: '', phone: '', hours_ar: '', home_visit: false, commission_pct: 10, active: false };
 
 export function Labs() {
   const [labs, setLabs] = useState<Lab[]>([]);

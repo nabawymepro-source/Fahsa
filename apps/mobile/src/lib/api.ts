@@ -3,7 +3,8 @@
 import { isDemo, supabase } from './supabase';
 import type { AppNotification, Booking, LabItem, LabQuote, Member, PaymentMethod, Relation, ResultItem, Test } from './types';
 
-export const AREA = 'nasr_city';
+export const AREA = 'smouha';
+export const AREA_NAME = 'سموحة وسيدي جابر';
 
 // ───────────────────────── demo data (mirrors supabase/seed.sql) ─────────────────────────
 const demoTests: Test[] = [
