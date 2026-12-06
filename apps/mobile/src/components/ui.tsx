@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -31,8 +32,14 @@ const variants: Record<Variant, TextStyle> = {
 };
 
 export function Txt({ variant = 'body', style, ...rest }: TextProps & { variant?: Variant }) {
+  // Web needs an explicit right alignment. On Android/iOS the app runs in RTL, where React Native
+  // treats textAlign 'right' as "end" and draws it on the LEFT; leaving it unset aligns Arabic to
+  // the right. So drop 'right' on native and keep only real overrides like 'center'.
+  let flat: TextStyle = StyleSheet.flatten([variants[variant], style]) ?? {};
+  if (Platform.OS === 'web') flat = { textAlign: 'right', writingDirection: 'rtl', ...flat };
+  else if (flat.textAlign === 'right') flat = { ...flat, textAlign: undefined };
   // Cap the phone's accessibility font scale so big system fonts don't break the layout.
-  return <Text maxFontSizeMultiplier={1.15} {...rest} style={[variants[variant], { textAlign: 'right', writingDirection: 'rtl' }, style]} />;
+  return <Text maxFontSizeMultiplier={1.15} {...rest} style={flat} />;
 }
 
 export function Screen({
