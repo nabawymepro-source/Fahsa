@@ -45,13 +45,13 @@ export default function LoginScreen() {
     }
   }
 
-  const input = { height: 56, borderRadius: 16, backgroundColor: colors.card, paddingHorizontal: 16, fontFamily: fonts.display, fontSize: 18, color: colors.ink } as const;
+  const input = { height: 56, borderRadius: 16, backgroundColor: colors.card, paddingHorizontal: 16, fontFamily: fonts.display, fontSize: 15.5, color: colors.ink } as const;
 
   return (
     <Screen>
       <BackHeader />
       <View style={{ gap: 8 }}>
-        <Txt variant="title" style={{ fontSize: 30, lineHeight: 42 }}>أهلًا بيك في فحصة</Txt>
+        <Txt variant="title" style={{ fontSize: 26, lineHeight: 36.5 }}>أهلًا بيك في فحصة</Txt>
         <Txt style={{ color: colors.ink2 }}>اكتب رقم موبايلك، وهنبعتلك كود. من غير باسورد.</Txt>
       </View>
 
@@ -62,6 +62,7 @@ export default function LoginScreen() {
             <Txt variant="bodyBold">+20</Txt>
           </View>
           <TextInput
+            maxFontSizeMultiplier={1.15}
             accessibilityLabel="رقم الموبايل"
             keyboardType="phone-pad"
             textContentType="telephoneNumber"
@@ -80,6 +81,7 @@ export default function LoginScreen() {
         <View style={{ gap: 8 }}>
           <Txt variant="label">الكود اللي وصلك (٦ أرقام)</Txt>
           <TextInput
+            maxFontSizeMultiplier={1.15}
             accessibilityLabel="كود التأكيد"
             keyboardType="number-pad"
             textContentType="oneTimeCode"
@@ -87,7 +89,7 @@ export default function LoginScreen() {
             maxLength={6}
             value={code}
             onChangeText={(t) => setCode(t.replace(/\D/g, ''))}
-            style={[input, { borderWidth: 2, borderColor: colors.mint, textAlign: 'center', letterSpacing: 12, fontSize: 24 }]}
+            style={[input, { borderWidth: 2, borderColor: colors.mint, textAlign: 'center', letterSpacing: 12, fontSize: 21 }]}
           />
           {isDemo ? <Txt variant="small">وضع تجريبي: أي ٦ أرقام هتشتغل.</Txt> : null}
           <Txt variant="small" onPress={() => setSent(false)} style={{ color: colors.mintText }}>غيّر الرقم</Txt>

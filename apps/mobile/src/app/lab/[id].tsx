@@ -30,7 +30,7 @@ export default function LabScreen() {
           <Footer>
             <View>
               <Txt variant="small">الإجمالي النهائي</Txt>
-              <Txt variant="price" style={{ fontSize: 22 }}>{egp(total)}</Txt>
+              <Txt variant="price" style={{ fontSize: 19 }}>{egp(total)}</Txt>
             </View>
             <Button style={{ flex: 1 }} label="احجز هنا" onPress={() => router.push({ pathname: '/checkout', params: { lab: id, tests } })} />
           </Footer>

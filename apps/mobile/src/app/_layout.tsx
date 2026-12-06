@@ -10,9 +10,16 @@ import { SessionProvider } from '@/lib/session';
 import { colors } from '@/theme';
 
 // Arabic-first app: lay everything out right-to-left on every platform.
-if (Platform.OS !== 'web' && !I18nManager.isRTL) {
-  I18nManager.allowRTL(true);
-  I18nManager.forceRTL(true); // takes effect from the next app launch
+// The expo-localization plugin in app.json makes Android/iOS start in RTL from the very first
+// launch; this is a fallback for builds made without it (takes effect from the next launch).
+if (Platform.OS !== 'web') {
+  if (!I18nManager.isRTL) {
+    I18nManager.allowRTL(true);
+    I18nManager.forceRTL(true);
+  }
+  // Our styles say textAlign 'right' meaning the physical right edge, as on web.
+  // Without this, RN flips 'right' to the left edge in RTL and Arabic text ends up left-aligned.
+  I18nManager.swapLeftAndRightInRTL(false);
 }
 
 SplashScreen.preventAutoHideAsync();

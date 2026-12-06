@@ -12,7 +12,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { colors, fonts, radius, shadow } from '@/theme';
@@ -20,18 +20,19 @@ import { colors, fonts, radius, shadow } from '@/theme';
 type Variant = 'title' | 'heading' | 'price' | 'priceLg' | 'body' | 'bodyBold' | 'small' | 'label';
 
 const variants: Record<Variant, TextStyle> = {
-  title: { fontFamily: fonts.display, fontSize: 24, lineHeight: 36, color: colors.ink },
-  heading: { fontFamily: fonts.displayMedium, fontSize: 16, lineHeight: 26, color: colors.ink },
-  price: { fontFamily: fonts.display, fontSize: 20, lineHeight: 28, color: colors.ink },
-  priceLg: { fontFamily: fonts.displayHeavy, fontSize: 28, lineHeight: 38, color: colors.ink },
-  body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 25, color: colors.ink },
-  bodyBold: { fontFamily: fonts.bodyBold, fontSize: 15, lineHeight: 25, color: colors.ink },
-  small: { fontFamily: fonts.body, fontSize: 12.5, lineHeight: 20, color: colors.muted },
-  label: { fontFamily: fonts.bodyBold, fontSize: 15, lineHeight: 24, color: colors.ink },
+  title: { fontFamily: fonts.display, fontSize: 21, lineHeight: 31.5, color: colors.ink },
+  heading: { fontFamily: fonts.displayMedium, fontSize: 15, lineHeight: 23, color: colors.ink },
+  price: { fontFamily: fonts.display, fontSize: 17.5, lineHeight: 24.5, color: colors.ink },
+  priceLg: { fontFamily: fonts.displayHeavy, fontSize: 24.5, lineHeight: 33, color: colors.ink },
+  body: { fontFamily: fonts.body, fontSize: 13, lineHeight: 22, color: colors.ink },
+  bodyBold: { fontFamily: fonts.bodyBold, fontSize: 13, lineHeight: 22, color: colors.ink },
+  small: { fontFamily: fonts.body, fontSize: 11.5, lineHeight: 18, color: colors.muted },
+  label: { fontFamily: fonts.bodyBold, fontSize: 13, lineHeight: 21, color: colors.ink },
 };
 
 export function Txt({ variant = 'body', style, ...rest }: TextProps & { variant?: Variant }) {
-  return <Text {...rest} style={[variants[variant], { textAlign: 'right', writingDirection: 'rtl' }, style]} />;
+  // Cap the phone's accessibility font scale so big system fonts don't break the layout.
+  return <Text maxFontSizeMultiplier={1.15} {...rest} style={[variants[variant], { textAlign: 'right', writingDirection: 'rtl' }, style]} />;
 }
 
 export function Screen({
@@ -49,17 +50,19 @@ export function Screen({
   topColor?: string;
 }) {
   const bg = dark ? colors.ink : colors.bg;
+  // Android is edge-to-edge: keep content and footers clear of the system navigation bar.
+  const { bottom } = useSafeAreaInsets();
   const body = <View style={s.body}>{children}</View>;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: topColor ?? bg }} edges={['top']}>
       {scroll ? (
-        <ScrollView style={{ backgroundColor: bg }} contentContainerStyle={{ paddingBottom: 32 }}>
+        <ScrollView style={{ backgroundColor: bg }} contentContainerStyle={{ paddingBottom: 32 + (footer ? 0 : bottom) }}>
           {body}
         </ScrollView>
       ) : (
-        <View style={{ flex: 1, backgroundColor: bg }}>{body}</View>
+        <View style={{ flex: 1, backgroundColor: bg, paddingBottom: footer ? 0 : bottom }}>{body}</View>
       )}
-      {footer}
+      {footer ? <View style={{ backgroundColor: bg, paddingBottom: bottom }}>{footer}</View> : null}
     </SafeAreaView>
   );
 }
@@ -78,7 +81,7 @@ export function BackHeader({ title, subtitle, dark }: { title?: string; subtitle
       </Pressable>
       {title ? (
         <View style={{ flex: 1 }}>
-          <Txt variant="title" style={[{ fontSize: 22 }, dark && { color: '#fff' }]}>{title}</Txt>
+          <Txt variant="title" style={[{ fontSize: 19 }, dark && { color: '#fff' }]}>{title}</Txt>
           {subtitle ? <Txt variant="small">{subtitle}</Txt> : null}
         </View>
       ) : null}
@@ -120,7 +123,7 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={fg} />
       ) : (
-        <Text style={{ fontFamily: fonts.display, fontSize: 16, color: fg }}>{label}</Text>
+        <Text maxFontSizeMultiplier={1.15} style={{ fontFamily: fonts.display, fontSize: 14, color: fg }}>{label}</Text>
       )}
     </Pressable>
   );
@@ -133,7 +136,7 @@ export function Chip({ label, selected, onPress }: { label: string; selected?: b
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
       style={[s.chip, selected ? { backgroundColor: colors.ink, borderColor: colors.ink } : null]}>
-      <Text style={{ fontFamily: selected ? fonts.bodyBold : fonts.bodyMedium, fontSize: 14, color: selected ? '#fff' : colors.ink }}>
+      <Text maxFontSizeMultiplier={1.15} style={{ fontFamily: selected ? fonts.bodyBold : fonts.bodyMedium, fontSize: 12, color: selected ? '#fff' : colors.ink }}>
         {label}
       </Text>
     </Pressable>
@@ -149,7 +152,7 @@ export function Badge({ label, tone = 'mint' }: { label: string; tone?: 'mint' |
   const fg = tone === 'mint' ? colors.mintText : tone === 'apricot' ? '#B4471A' : colors.success;
   return (
     <View style={{ backgroundColor: bg, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 }}>
-      <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: fg }}>{label}</Text>
+      <Text maxFontSizeMultiplier={1.15} style={{ fontFamily: fonts.bodyBold, fontSize: 11, color: fg }}>{label}</Text>
     </View>
   );
 }

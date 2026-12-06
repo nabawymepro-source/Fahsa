@@ -76,7 +76,7 @@ export default function CheckoutScreen() {
           <View style={{ borderTopWidth: 2, borderStyle: 'dashed', borderTopColor: colors.line, paddingTop: 12 }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <Txt variant="bodyBold">الإجمالي النهائي</Txt>
-              <Txt variant="price" style={{ fontSize: 30, lineHeight: 38 }}>{egp(total)}</Txt>
+              <Txt variant="price" style={{ fontSize: 26, lineHeight: 33 }}>{egp(total)}</Txt>
             </Row>
           </View>
         </Card>

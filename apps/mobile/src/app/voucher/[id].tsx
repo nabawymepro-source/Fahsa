@@ -68,7 +68,7 @@ export default function VoucherScreen() {
         <View style={{ backgroundColor: colors.card, borderRadius: 22, overflow: 'hidden' }}>
           <View style={{ backgroundColor: colors.mintSoft, padding: 16, gap: 8 }}>
             <Row style={{ justifyContent: 'space-between' }}>
-              <Txt style={{ fontFamily: fonts.display, fontSize: 18, color: colors.mintDeep }}>فحصة</Txt>
+              <Txt style={{ fontFamily: fonts.display, fontSize: 15.5, color: colors.mintDeep }}>فحصة</Txt>
               <Txt variant="small" style={{ fontFamily: fonts.displayMedium, letterSpacing: 1 }}>{b.code}</Txt>
             </Row>
             <View>

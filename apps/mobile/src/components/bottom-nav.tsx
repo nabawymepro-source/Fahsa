@@ -60,7 +60,7 @@ export function BottomNav() {
                 backgroundColor: active ? colors.card : 'transparent',
               }}>
               <Icon name={it.icon} color={color} />
-              <Text style={{ fontFamily: active ? fonts.bodyBold : fonts.body, fontSize: 13, color }}>{it.label}</Text>
+              <Text maxFontSizeMultiplier={1.15} style={{ fontFamily: active ? fonts.bodyBold : fonts.body, fontSize: 11.5, color }}>{it.label}</Text>
             </Pressable>
           );
         })}

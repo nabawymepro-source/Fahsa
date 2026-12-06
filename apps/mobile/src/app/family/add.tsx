@@ -35,7 +35,7 @@ export default function AddMemberScreen() {
     }
   }
 
-  const input = { height: 56, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 16, fontFamily: fonts.bodyMedium, fontSize: 16, color: colors.ink, textAlign: 'right' } as const;
+  const input = { height: 56, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 16, fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.ink, textAlign: 'right' } as const;
 
   return (
     <Screen>
@@ -50,13 +50,13 @@ export default function AddMemberScreen() {
 
       <View style={{ gap: 8 }}>
         <Txt variant="label">الاسم</Txt>
-        <TextInput accessibilityLabel="الاسم" value={name} onChangeText={setName} placeholder="مثلًا: يوسف أحمد" placeholderTextColor={colors.muted} style={input} />
+        <TextInput maxFontSizeMultiplier={1.15} accessibilityLabel="الاسم" value={name} onChangeText={setName} placeholder="مثلًا: يوسف أحمد" placeholderTextColor={colors.muted} style={input} />
       </View>
 
       <Row style={{ alignItems: 'flex-start' }} gap={12}>
         <View style={{ flex: 1, gap: 8 }}>
           <Txt variant="label">تاريخ الميلاد</Txt>
-          <TextInput accessibilityLabel="تاريخ الميلاد" value={birth} onChangeText={setBirth} placeholder="2016-03-12" placeholderTextColor={colors.muted} keyboardType="numbers-and-punctuation" style={[input, { textAlign: 'left' }, !birthOk && { borderColor: colors.danger }]} />
+          <TextInput maxFontSizeMultiplier={1.15} accessibilityLabel="تاريخ الميلاد" value={birth} onChangeText={setBirth} placeholder="2016-03-12" placeholderTextColor={colors.muted} keyboardType="numbers-and-punctuation" style={[input, { textAlign: 'left' }, !birthOk && { borderColor: colors.danger }]} />
         </View>
         <View style={{ flex: 1, gap: 8 }}>
           <Txt variant="label">النوع</Txt>
@@ -84,7 +84,7 @@ export default function AddMemberScreen() {
 
       <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: consent }} onPress={() => setConsent((c) => !c)} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
         <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: consent ? colors.mintText : colors.ink2, backgroundColor: consent ? colors.mintText : 'transparent', alignItems: 'center', justifyContent: 'center', marginTop: 2 }}>
-          {consent ? <Txt style={{ color: '#fff', fontSize: 13, lineHeight: 16 }}>✓</Txt> : null}
+          {consent ? <Txt style={{ color: '#fff', fontSize: 11.5, lineHeight: 14 }}>✓</Txt> : null}
         </View>
         <Txt style={{ flex: 1 }}>موافق إن فحصة تحفظ نتايج التحاليل في ملف {first}، وأقدر أمسحها في أي وقت.</Txt>
       </Pressable>

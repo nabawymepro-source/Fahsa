@@ -140,7 +140,7 @@ function MemberPill({ label, initial, bg, selected, onPress }: { label: string; 
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={{ alignItems: 'center', gap: 6 }}>
       <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', borderWidth: selected ? 3 : 1, borderColor: selected ? colors.mint : colors.line }}>
-        <Txt style={{ fontFamily: fonts.display, fontSize: 20, textAlign: 'center' }}>{initial}</Txt>
+        <Txt style={{ fontFamily: fonts.display, fontSize: 17.5, textAlign: 'center' }}>{initial}</Txt>
       </View>
       <Txt variant="small" style={{ color: colors.ink, textAlign: 'center', fontFamily: selected ? fonts.bodyBold : fonts.body }}>{label}</Txt>
     </Pressable>

@@ -49,7 +49,7 @@ export default function SearchScreen() {
         }>
         <Row style={{ justifyContent: 'space-between' }}>
           <View>
-            <Txt style={{ fontFamily: fonts.display, fontSize: 20, lineHeight: 28, color: colors.mint }}>فحصة</Txt>
+            <Txt style={{ fontFamily: fonts.display, fontSize: 17.5, lineHeight: 24.5, color: colors.mint }}>فحصة</Txt>
             <Row gap={4}>
               <Svg width={12} height={12} viewBox="0 0 24 24" fill="none">
                 <Path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" stroke={colors.muted} strokeWidth={2.2} />
@@ -72,8 +72,8 @@ export default function SearchScreen() {
         <NoticeBanner />
 
         <View style={{ gap: 6, marginTop: 4 }}>
-          <Txt variant="title" style={{ fontSize: 28, lineHeight: 42 }}>{'صحتك،\nبسعر واضح.'}</Txt>
-          <Txt style={{ color: colors.muted, fontSize: 14, lineHeight: 23 }}>قارن أسعار التحاليل والأشعة في معامل قريبة منك، واحجز وادفع مرة واحدة.</Txt>
+          <Txt variant="title" style={{ fontSize: 24.5, lineHeight: 36.5 }}>{'صحتك،\nبسعر واضح.'}</Txt>
+          <Txt style={{ color: colors.muted, fontSize: 12, lineHeight: 20 }}>قارن أسعار التحاليل والأشعة في معامل قريبة منك، واحجز وادفع مرة واحدة.</Txt>
         </View>
 
         <View style={[{ height: 50, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, gap: 10 }, shadow(1)]}>
@@ -82,12 +82,13 @@ export default function SearchScreen() {
             <Path d="m20 20-4.2-4.2" stroke={colors.muted} strokeWidth={2} strokeLinecap="round" />
           </Svg>
           <TextInput
+            maxFontSizeMultiplier={1.15}
             accessibilityLabel="ابحث عن تحليل أو أشعة"
             placeholder="اسم التحليل أو الأشعة"
             placeholderTextColor={colors.muted}
             value={q}
             onChangeText={setQ}
-            style={{ flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.ink, textAlign: 'right' }}
+            style={{ flex: 1, fontFamily: fonts.body, fontSize: 13, color: colors.ink, textAlign: 'right' }}
           />
         </View>
 
@@ -110,20 +111,20 @@ export default function SearchScreen() {
             end={{ x: 0, y: 1 }}
             style={{ borderRadius: 20, padding: 14, gap: 2, overflow: 'hidden' }}>
             <View style={{ position: 'absolute', left: -40, bottom: -50, width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(255,255,255,0.08)' }} />
-            <Txt style={{ fontFamily: fonts.display, fontSize: 16, lineHeight: 24, color: '#fff' }}>عندك روشتة؟</Txt>
-            <Txt style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, lineHeight: 21 }}>صوّرها، وإحنا نطلّع التحاليل اللي فيها ونسعّرها لك</Txt>
+            <Txt style={{ fontFamily: fonts.display, fontSize: 14, lineHeight: 21, color: '#fff' }}>عندك روشتة؟</Txt>
+            <Txt style={{ color: 'rgba(255,255,255,0.85)', fontSize: 11.5, lineHeight: 18.5 }}>صوّرها، وإحنا نطلّع التحاليل اللي فيها ونسعّرها لك</Txt>
             <Row gap={6} style={{ alignSelf: 'flex-start', marginTop: 8, backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
               <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
                 <Path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" stroke="#fff" strokeWidth={2} strokeLinejoin="round" />
                 <Circle cx={12} cy={13} r={3.5} stroke="#fff" strokeWidth={2} />
               </Svg>
-              <Txt style={{ color: '#fff', fontSize: 13, fontFamily: fonts.bodyBold }}>صوّر الروشتة</Txt>
+              <Txt style={{ color: '#fff', fontSize: 11.5, fontFamily: fonts.bodyBold }}>صوّر الروشتة</Txt>
             </Row>
           </LinearGradient>
         </Pressable>
 
         <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
-          <Txt variant="heading" style={{ fontSize: 17 }}>الأكتر طلبًا</Txt>
+          <Txt variant="heading" style={{ fontSize: 15 }}>الأكتر طلبًا</Txt>
           <Txt variant="small">اختار واحد أو أكتر</Txt>
         </Row>
         <View style={{ backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 22, overflow: 'hidden' }}>
@@ -152,7 +153,7 @@ export default function SearchScreen() {
                   <Txt variant="small">{scan ? 'أشعة' : 'تحليل'}{t.prep_ar ? ` · ${t.prep_ar}` : ''}</Txt>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
-                  <Txt style={{ fontFamily: fonts.display, fontSize: 15, lineHeight: 20 }}>{t.from_egp ? egp(t.from_egp) : 'قريب'}</Txt>
+                  <Txt style={{ fontFamily: fonts.display, fontSize: 13, lineHeight: 17.5 }}>{t.from_egp ? egp(t.from_egp) : 'قريب'}</Txt>
                   {t.from_egp ? <Txt variant="small" style={{ fontSize: 11 }}>يبدأ من</Txt> : null}
                 </View>
               </Pressable>
