@@ -86,7 +86,10 @@ export function Bookings({ labId, bookings, onChanged }: { labId: string; bookin
               {rows.map((b) => (
                 <tr key={b.id}>
                   <td className="num" dir="ltr" style={{ textAlign: 'right' }}>{b.code}</td>
-                  <td>{b.member_name}</td>
+                  <td>
+                    {b.member_name}
+                    {b.contact_phone ? <div><a href={`tel:+${b.contact_phone}`} dir="ltr" style={{ color: 'var(--ink-2)', fontSize: 13 }}>{b.contact_phone.replace(/^20/, '0')}</a></div> : null}
+                  </td>
                   <td>{b.tests.join('، ')}</td>
                   <td>
                     {b.visit_at ? visitTime(b.visit_at) : <span className="muted">أي وقت</span>}

@@ -10,7 +10,7 @@
 - `apps/mobile`: تطبيق العيلات (Expo SDK 58).
 - `apps/lab-web`: لوحة المعمل.
 - `apps/admin-web`: لوحة الأدمن.
-- `supabase/migrations`: 6 migrations (آخرها طلبات مسح الحساب). الاختبارات في `supabase/tests`، والـ CI على GitHub شغال.
+- `supabase/migrations`: 9 migrations (آخرها `contact_phone` في الحجوزات). الاختبارات في `supabase/tests`، والـ CI على GitHub شغال.
 
 ## التصميم (اتغيّر 5 ديسمبر 2026)
 - الاتجاه: **«كريمي دافي»** بروح Function Health. خلفية كريمي `#F5F0E8`، وبرتقالي محروق `#B5552B` للأزرار، وأخضر `#2F7D4F` للحاجات الكويسة، وخط **Almarai** في كل حتة.
@@ -112,8 +112,15 @@ ClickUp اتساب لأن حد الـ MCP بتاعه 100 طلب في اليوم.
 ## لوحات التحكم على النت (7 ديسمبر 2026)
 - اترفعوا على GitHub Pages ومتوصّلين بـ Supabase الحقيقي:
   - الرئيسية: https://nabawymepro-source.github.io/Fahsa/
+  - تطبيق العيلات (ويب): https://nabawymepro-source.github.io/Fahsa/app/ (بيتبني بـ `EXPO_BASE_URL=/Fahsa/app` من `apps/mobile/app.config.js`، و`404.html` نسخة من التطبيق عشان الـ refresh)
   - لوحة المعمل: https://nabawymepro-source.github.io/Fahsa/lab/
   - لوحة الأدمن: https://nabawymepro-source.github.io/Fahsa/admin/ (الدخول بإيميل الأدمن)
-- الرفع بيتعمل لوحده من `.github/workflows/pages.yml` مع أي push على `main` يغيّر `apps/lab-web` أو `apps/admin-web`، وممكن تشغّله بإيدك (workflow_dispatch).
+- الرفع بيتعمل لوحده من `.github/workflows/pages.yml` مع أي push على `main` يغيّر `apps/mobile` أو `apps/lab-web` أو `apps/admin-web`، وممكن تشغّله بإيدك (workflow_dispatch).
 - GitHub Pages متفعّل في إعدادات الـ repo (Source: GitHub Actions). على الحساب المجاني بيشتغل بس والـ repo عام (Public).
 - حسابات تجريبية للوحات (اتعملت 7 ديسمبر): `admin@fahsa.test` (أدمن)، و`lab1@fahsa.test` (معمل تجريبي أ)، و`lab2@fahsa.test` (معمل تجريبي ب). الباسوردات اتبعتت لصاحب المشروع في الشات، و**ممنوع تتكتب في الـ repo** لأنه عام. **امسح الحسابات دي مع المعامل التجريبية.**
+
+## التجربة الكاملة على الداتا الحقيقية (7 ديسمبر 2026)
+- اتجربت الدورة كلها بـ Playwright على Supabase الحقيقي، ونجحت: حجز بزيارة منزلية، وتأكيد الدفع من الأدمن، والقسيمة بالـ QR، وتأكيد الوصول في المعمل، ورفع النتيجة، والإشعار، وفتح النتيجة، والتقييم، وإلغاء حجز مش مدفوع.
+- الحجوزات اللي اتعملت: FH-1001 (خلص ومتقيّم) وFH-1002 (اتلغى)، باسم «عميل تجريبي». **امسحهم مع المعامل التجريبية.**
+- اتصلّح بعد التجربة: صاحب الحساب كان بيظهر للمعمل باسم «أنا»، فبقى التطبيق يسأله عن اسمه في صفحة الدفع أول مرة. والمعمل بقى يشوف رقم العميل في جدول الحجوزات (`bookings.contact_phone` بيتملي بـ trigger). والقسيمة بعد النتيجة بقت تقول «نتيجتك جاهزة» وفيها زرار «شوف النتيجة».
+- بيئة السيشن «Fahsa» مسموح فيها `pgdsbqkxkvswxbiptnil.supabase.co` و`nabawymepro-source.github.io` عشان التجارب دي.

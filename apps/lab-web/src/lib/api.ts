@@ -19,7 +19,7 @@ export const STATUS_AR: Record<Status, string> = {
 
 export type Lab = { id: string; name_ar: string };
 export type Voucher = { booking_id: string; code: string; status: Status; total_egp: number; member_name: string; birth_date: string | null; tests: string[]; paid_at: string | null };
-export type LabBooking = { id: string; code: string; status: Status; total_egp: number; paid_at: string | null; checked_in_at: string | null; completed_at: string | null; member_name: string; tests: string[]; visit_at: string | null; home_visit: boolean; home_address: string | null };
+export type LabBooking = { id: string; code: string; status: Status; total_egp: number; paid_at: string | null; checked_in_at: string | null; completed_at: string | null; member_name: string; tests: string[]; visit_at: string | null; home_visit: boolean; home_address: string | null; contact_phone?: string | null };
 export type PriceRow = { test_id: string; name_ar: string; code: string; kind: 'lab' | 'radiology'; price_egp: number; result_hours: number; active: boolean };
 
 function friendly(msg: string): string {
@@ -112,7 +112,7 @@ export async function listBookings(labId: string): Promise<LabBooking[]> {
   if (isDemo) return demo;
   const { data, error } = await supabase!
     .from('bookings')
-    .select('id, code, status, total_egp, paid_at, checked_in_at, completed_at, visit_at, home_visit, home_address, member:family_members(full_name), items:booking_items(test:tests(name_ar))')
+    .select('id, code, status, total_egp, paid_at, checked_in_at, completed_at, visit_at, home_visit, home_address, contact_phone, member:family_members(full_name), items:booking_items(test:tests(name_ar))')
     .eq('lab_id', labId)
     .order('paid_at', { ascending: false })
     .limit(200);

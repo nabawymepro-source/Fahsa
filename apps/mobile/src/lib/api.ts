@@ -142,6 +142,23 @@ export async function listMembers(): Promise<Member[]> {
   return (data ?? []) as Member[];
 }
 
+/** True while the account holder hasn't told us their name (the sign-up placeholder is 'أنا'). */
+export const needsName = (m: Member | undefined) => !!m && m.relation === 'self' && (!m.full_name.trim() || m.full_name.trim() === 'أنا');
+
+/** Saves the account holder's name on their own family-member row and profile, so labs know who is coming. */
+export async function setMyName(memberId: string, fullName: string) {
+  const name = fullName.trim();
+  if (isDemo) {
+    demoMembers = demoMembers.map((m) => (m.id === memberId ? { ...m, full_name: name } : m));
+    return;
+  }
+  const { data: u } = await supabase!.auth.getUser();
+  const { error } = await supabase!.from('family_members').update({ full_name: name }).eq('id', memberId);
+  fail(error);
+  const { error: e2 } = await supabase!.from('profiles').update({ full_name: name }).eq('id', u.user!.id);
+  fail(e2);
+}
+
 export async function addMember(input: { full_name: string; relation: Relation; birth_date: string | null; sex: 'male' | 'female' | null }) {
   if (isDemo) {
     const m: Member = { id: `m-${Date.now()}`, ...input };

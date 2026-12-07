@@ -1,14 +1,14 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
 import { BackHeader, Button, Card, Chip, ErrorNote, Row, Screen, Txt } from '@/components/ui';
-import { createBooking, getLabQuote, listMembers } from '@/lib/api';
+import { createBooking, getLabQuote, listMembers, needsName, setMyName } from '@/lib/api';
 import { egp } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { RELATION_AR, type Member, type PaymentMethod, type VisitChoice } from '@/lib/types';
 import { VisitPicker } from '@/components/visit-picker';
-import { colors } from '@/theme';
+import { colors, fonts } from '@/theme';
 
 // Card payments need a payment gateway (Paymob/Fawry), which isn't set up yet.
 const METHODS: { id: PaymentMethod; title: string; sub: string; soon?: boolean }[] = [
@@ -26,6 +26,7 @@ export default function CheckoutScreen() {
   const [member, setMember] = useState<string | null>(null);
   const [method, setMethod] = useState<PaymentMethod>('instapay');
   const [visit, setVisit] = useState<VisitChoice>({ visit_at: null, home_visit: false, home_address: null });
+  const [myName, setMyNameText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -44,14 +45,20 @@ export default function CheckoutScreen() {
     return <Redirect href={{ pathname: '/login', params: { next: `/checkout?lab=${lab}&tests=${tests}` } }} />;
   }
 
+  const askName = needsName(members.find((m) => m.id === member));
   const total = quote?.items.reduce((a, i) => a + i.price_egp, 0) ?? 0;
 
   async function pay() {
     if (!member) return;
+    if (askName && myName.trim().length < 3) return setError('اكتب اسمك عشان المعمل يعرفك لما توصل.');
     if (visit.home_visit && !visit.home_address?.trim()) return setError('اكتب العنوان عشان الزيارة المنزلية.');
     setBusy(true);
     setError(null);
     try {
+      if (askName) {
+        await setMyName(member, myName);
+        setMembers((ms) => ms.map((m) => (m.id === member ? { ...m, full_name: myName.trim() } : m)));
+      }
       const b = await createBooking(lab, member, testIds, method, { ...visit, home_address: visit.home_visit ? visit.home_address?.trim() || null : null });
       router.replace({ pathname: '/voucher/[id]', params: { id: b.id, method } });
     } catch (e: any) {
@@ -93,6 +100,18 @@ export default function CheckoutScreen() {
         ))}
         <Chip label="+ فرد جديد" onPress={() => router.push('/family/add')} />
       </Row>
+      {askName ? (
+        <TextInput
+          maxFontSizeMultiplier={1.15}
+          accessibilityLabel="اسمك"
+          placeholder="اسمك بالكامل، عشان المعمل يعرفك"
+          placeholderTextColor={colors.muted}
+          value={myName}
+          onChangeText={setMyNameText}
+          maxLength={80}
+          style={{ height: 52, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 14, fontFamily: fonts.body, fontSize: 13, color: colors.ink, textAlign: 'right' }}
+        />
+      ) : null}
       {members.find((m) => m.id === member && m.relation !== 'self') ? (
         <Txt variant="small">{RELATION_AR[members.find((m) => m.id === member)!.relation]}</Txt>
       ) : null}

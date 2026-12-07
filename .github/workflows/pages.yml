@@ -1,11 +1,11 @@
-# Publishes the lab and admin dashboards (real data) to GitHub Pages:
-#   https://nabawymepro-source.github.io/Fahsa/lab/  and  /admin/
+# Publishes the customer app and the lab and admin dashboards (real data) to GitHub Pages:
+#   https://nabawymepro-source.github.io/Fahsa/app/, /lab/ and /admin/
 # One-time setup: repo Settings › Pages › Source: "GitHub Actions".
 name: Dashboards on GitHub Pages
 on:
   push:
     branches: [main]
-    paths: ['apps/lab-web/**', 'apps/admin-web/**', '.github/workflows/pages.yml']
+    paths: ['apps/mobile/**', 'apps/lab-web/**', 'apps/admin-web/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +19,11 @@ jobs:
       # Public values (the publishable key is meant for browsers; data is protected by RLS).
       VITE_SUPABASE_URL: https://pgdsbqkxkvswxbiptnil.supabase.co
       VITE_SUPABASE_ANON_KEY: sb_publishable_ZN67z7Yu1bFt33Fp31OxMQ_hbPaUQ_m
+      EXPO_PUBLIC_SUPABASE_URL: https://pgdsbqkxkvswxbiptnil.supabase.co
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_ZN67z7Yu1bFt33Fp31OxMQ_hbPaUQ_m
+      EXPO_PUBLIC_INSTAPAY_ADDRESS: '01092584737'
+      EXPO_PUBLIC_WALLET_NUMBER: '01092584737'
+      EXPO_BASE_URL: /Fahsa/app
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,10 +32,14 @@ jobs:
           for a in lab admin; do
             (cd apps/$a-web && npm ci && npx vite build --base ./ --outDir ../../site/$a --emptyOutDir)
           done
+          (cd apps/mobile && npm ci && npx expo export --platform web --output-dir ../../site/app)
+          # Single-page app: unknown paths (e.g. a refreshed /Fahsa/app/family) fall back to the app.
+          cp site/app/index.html site/404.html
           cat > site/index.html <<'HTML'
           <!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
           <title>فحصة</title><body style="font-family:system-ui;background:#F5F0E8;color:#1F1A17;display:grid;place-items:center;min-height:100vh;margin:0">
           <main style="text-align:center"><h1 style="color:#B5552B">فحصة</h1>
+          <p><a href="app/" style="color:#B5552B;font-size:20px">تطبيق العيلات</a></p>
           <p><a href="lab/" style="color:#B5552B;font-size:20px">لوحة المعمل</a></p>
           <p><a href="admin/" style="color:#B5552B;font-size:20px">لوحة الأدمن</a></p></main></body></html>
           HTML

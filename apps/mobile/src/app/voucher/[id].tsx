@@ -60,7 +60,7 @@ export default function VoucherScreen() {
         ) : null}
       </Row>
       <Txt variant="title" style={{ color: '#fff' }}>
-        {b?.status === 'cancelled' || b?.status === 'refunded' ? 'الحجز اتلغى' : paid ? 'قسيمتك جاهزة' : 'حجزك اتسجّل'}
+        {b?.status === 'cancelled' || b?.status === 'refunded' ? 'الحجز اتلغى' : b?.status === 'completed' ? 'نتيجتك جاهزة' : paid ? 'قسيمتك جاهزة' : 'حجزك اتسجّل'}
       </Txt>
       {error ? <ErrorNote message={error} /> : null}
       {!b && !error ? <ActivityIndicator color={colors.mintGlow} /> : null}
@@ -91,6 +91,11 @@ export default function VoucherScreen() {
               <Txt variant="small" style={{ textAlign: 'center' }}>
                 {b.status === 'refunded' ? 'الفلوس رجعتلك.' : 'لو كنت دفعت، فلوسك هترجعلك كاملة خلال ٤٨ ساعة.'}
               </Txt>
+            ) : b.status === 'completed' ? (
+              <>
+                <Txt variant="small" style={{ textAlign: 'center' }}>المعمل رفع النتيجة. هتلاقيها في ملف العيلة.</Txt>
+                <Button style={{ alignSelf: 'stretch' }} label="شوف النتيجة" onPress={() => router.replace('/family')} />
+              </>
             ) : paid ? (
               <>
                 <QRCode value={b.code} size={140} color={colors.ink} backgroundColor="#fff" />
