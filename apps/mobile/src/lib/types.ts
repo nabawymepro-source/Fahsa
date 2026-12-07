@@ -8,8 +8,12 @@ export type Test = {
   popular: boolean;
   /** cheapest active price in the area, for "من ١٥٠ ج" hints */
   from_egp?: number | null;
+  /** the lab's usual price at that cheapest lab, for the struck-through «بدل ٢٣٠» */
+  from_list_egp?: number | null;
   /** price per lab id, to work out a package's cheapest total */
   by_lab?: Record<string, number>;
+  /** the lab's usual (walk-in) price per lab id, when the lab gave one */
+  list_by_lab?: Record<string, number>;
 };
 
 /** A ready-made bundle of tests booked in one tap. */
@@ -20,6 +24,8 @@ export type Package = {
   test_ids: string[];
   /** cheapest total at one lab that does all of them, null when no lab does */
   from_egp: number | null;
+  /** the usual total at that same lab */
+  from_list_egp: number | null;
 };
 
 export type LabQuote = {
@@ -33,9 +39,52 @@ export type LabQuote = {
   /** Average stars from customers, null when nobody rated yet. */
   avg_stars?: number | null;
   reviews?: number;
+  /** What the same tests cost at this lab without Labby (its usual prices). */
+  list_total_egp?: number | null;
+  kind?: 'lab' | 'radiology' | string;
+  phone?: string | null;
+  lat?: number | null;
+  lng?: number | null;
 };
 
-export type LabItem = { test_id: string; name_ar: string; price_egp: number; result_hours: number; prep_ar: string | null };
+export type LabItem = { test_id: string; name_ar: string; price_egp: number; list_price_egp: number | null; result_hours: number; prep_ar: string | null };
+
+export type LabInfo = {
+  id: string;
+  name_ar: string;
+  address_ar: string | null;
+  hours_ar: string | null;
+  home_visit: boolean;
+  phone: string | null;
+  lat: number | null;
+  lng: number | null;
+  kind: 'lab' | 'radiology' | string;
+};
+
+export type Review = { stars: number; comment: string | null; created_at: string; first_name: string };
+
+export type Prescription = {
+  id: string;
+  created_at: string;
+  note: string | null;
+  status: 'new' | 'replied';
+  reply_ar: string | null;
+  test_ids: string[];
+  replied_at: string | null;
+};
+
+/** A test that one family member repeats every few months (diabetes, kidneys, vitamin D…). */
+export type Checkup = {
+  id: string;
+  member_id: string;
+  member_name: string;
+  is_self: boolean;
+  test_id: string;
+  test_name: string;
+  every_months: number;
+  last_done_on: string;
+  next_due_on: string;
+};
 
 export type Relation = 'self' | 'spouse' | 'child' | 'parent' | 'other';
 
@@ -103,7 +152,7 @@ export type ResultItem = {
 
 export type AppNotification = {
   id: string;
-  kind: 'result_ready' | 'payment_confirmed' | 'booking_expired' | string;
+  kind: 'result_ready' | 'payment_confirmed' | 'booking_expired' | 'prescription_replied' | 'checkup_due' | string;
   title_ar: string;
   body_ar: string | null;
   booking_id: string | null;

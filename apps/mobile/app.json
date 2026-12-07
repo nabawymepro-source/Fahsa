@@ -13,7 +13,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#B5552B",
+        "backgroundColor": "#F0622D",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -30,7 +30,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F5F0E8",
+          "backgroundColor": "#F5F5F7",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
@@ -40,6 +40,26 @@
         {
           "supportsRTL": true,
           "forcesRTL": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "لابي محتاج يوصل لصورك عشان تختار صورة الروشتة.",
+          "cameraPermission": "لابي محتاج الكاميرا عشان تصوّر الروشتة.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "لابي بيستخدم مكانك عشان يرتّب المعامل من الأقرب ليك."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#F0622D"
         }
       ]
     ],

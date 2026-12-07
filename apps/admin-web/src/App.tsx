@@ -4,14 +4,16 @@ import { amIAdmin, currentSession, isDemo, overview, signIn, signOut, type Overv
 import { arNum, egp } from './lib/format';
 import { Labs } from './pages/Labs';
 import { Payments } from './pages/Payments';
+import { Prescriptions } from './pages/Prescriptions';
 import { Requests } from './pages/Requests';
 import { Settlements } from './pages/Settlements';
 import { Staff } from './pages/Staff';
 
-type Page = 'home' | 'payments' | 'labs' | 'staff' | 'settlements' | 'requests';
+type Page = 'home' | 'payments' | 'prescriptions' | 'labs' | 'staff' | 'settlements' | 'requests';
 const PAGES: { id: Page; label: string }[] = [
   { id: 'home', label: 'الرئيسية' },
   { id: 'payments', label: 'المدفوعات' },
+  { id: 'prescriptions', label: 'الروشتات' },
   { id: 'labs', label: 'المعامل' },
   { id: 'staff', label: 'الموظفين' },
   { id: 'settlements', label: 'التسويات' },
@@ -68,6 +70,7 @@ export default function App() {
       <main className="main">
         {page === 'home' ? <Home stats={stats} go={setPage} /> : null}
         {page === 'payments' ? <Payments onChanged={refresh} /> : null}
+        {page === 'prescriptions' ? <Prescriptions /> : null}
         {page === 'labs' ? <Labs /> : null}
         {page === 'staff' ? <Staff /> : null}
         {page === 'settlements' ? <Settlements /> : null}

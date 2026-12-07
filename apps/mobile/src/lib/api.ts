@@ -1,7 +1,23 @@
 // Single data API for the app. With Supabase keys it talks to the real backend (RLS + RPCs in
 // supabase/migrations); without keys it runs on in-memory sample data so the UI can be previewed.
 import { isDemo, supabase } from './supabase';
-import type { AppNotification, Booking, LabItem, LabQuote, Member, Package, PaymentMethod, Relation, ResultItem, Test, VisitChoice } from './types';
+import type {
+  AppNotification,
+  Booking,
+  Checkup,
+  LabInfo,
+  LabItem,
+  LabQuote,
+  Member,
+  Package,
+  PaymentMethod,
+  Prescription,
+  Relation,
+  ResultItem,
+  Review,
+  Test,
+  VisitChoice,
+} from './types';
 
 export const AREA = 'smouha';
 export const AREA_NAME = 'سموحة وسيدي جابر';
@@ -16,11 +32,13 @@ const demoTests: Test[] = [
   { id: 't-tsh', code: 'TSH', name_ar: 'غدة درقية TSH', name_en: 'TSH', kind: 'lab', prep_ar: null, popular: true },
   { id: 't-us', code: 'USABD', name_ar: 'سونار بطن وحوض', name_en: 'Abdomen & Pelvis US', kind: 'radiology', prep_ar: 'مثانة مليانة', popular: true },
 ];
-const demoLabs = [
-  { id: 'lab-a', name_ar: 'معمل (أ) – مثال', address_ar: '[العنوان]', hours_ar: '٨ ص – ١٠ م', home_visit: true },
-  { id: 'lab-b', name_ar: 'معمل (ب) – مثال', address_ar: '[العنوان]', hours_ar: '٩ ص – ٩ م', home_visit: false },
-  { id: 'lab-c', name_ar: 'مركز (ج) – مثال', address_ar: '[العنوان]', hours_ar: '٢٤ ساعة', home_visit: false },
+const demoLabs: LabInfo[] = [
+  { id: 'lab-a', name_ar: 'معمل (أ) – مثال', address_ar: '[العنوان]، سموحة', hours_ar: '٨ ص – ١٠ م', home_visit: true, phone: null, lat: 31.216, lng: 29.944, kind: 'lab' },
+  { id: 'lab-b', name_ar: 'معمل (ب) – مثال', address_ar: '[العنوان]، سيدي جابر', hours_ar: '٩ ص – ٩ م', home_visit: false, phone: null, lat: 31.2205, lng: 29.9395, kind: 'lab' },
+  { id: 'lab-c', name_ar: 'مركز (ج) – مثال', address_ar: '[العنوان]، سموحة', hours_ar: '٢٤ ساعة', home_visit: false, phone: null, lat: 31.21, lng: 29.952, kind: 'radiology' },
 ];
+/** Sample «usual» price: about a third above ours, rounded to 5 (like the trial labs in the database). */
+const demoList = (price: number) => Math.ceil((price * 1.35) / 5) * 5;
 const demoPrices: { lab: string; test: string; price: number; hours: number }[] = [
   { lab: 'lab-a', test: 't-cbc', price: 170, hours: 6 },
   { lab: 'lab-a', test: 't-vitd', price: 450, hours: 24 },
@@ -53,6 +71,9 @@ export function friendlyError(message: string): string {
   if (message.includes('no_home_visit')) return 'المعمل ده مش بيعمل زيارات منزلية.';
   if (message.includes('address_required')) return 'اكتب العنوان عشان الزيارة المنزلية.';
   if (message.includes('not_visited_yet')) return 'تقدر تقيّم بعد ما تعمل الفحص.';
+  if (message.includes('future_date')) return 'آخر مرة مينفعش تكون في المستقبل.';
+  if (message.includes('checkup_reminders_member_id_test_id_key')) return 'المتابعة دي متسجّلة بالفعل للفرد ده.';
+  if (message.includes('Payload too large') || message.includes('exceeded the maximum')) return 'الصورة كبيرة قوي. جرّب صورة أصغر.';
   return 'حصلت مشكلة. جرّب تاني بعد شوية.';
 }
 
@@ -61,18 +82,28 @@ export async function listTests(): Promise<Test[]> {
   if (isDemo) {
     return demoTests.map((t) => {
       const rows = demoPrices.filter((p) => p.test === t.id);
-      const ps = rows.map((p) => p.price);
-      return { ...t, from_egp: ps.length ? Math.min(...ps) : null, by_lab: Object.fromEntries(rows.map((p) => [p.lab, p.price])) };
+      return withPrices(t, rows.map((p) => ({ lab_id: p.lab, price_egp: p.price, list_price_egp: demoList(p.price) })));
     });
   }
-  const { data, error } = await supabase!.from('tests').select('id, code, name_ar, name_en, kind, prep_ar, popular, lab_prices(lab_id, price_egp)');
+  const { data, error } = await supabase!
+    .from('tests')
+    .select('id, code, name_ar, name_en, kind, prep_ar, popular, lab_prices(lab_id, price_egp, list_price_egp, active)');
   fail(error);
   return (data ?? []).map((t: any) => {
-    const rows: { lab_id: string; price_egp: number }[] = t.lab_prices ?? [];
-    const ps = rows.map((p) => p.price_egp);
     const { lab_prices, ...rest } = t;
-    return { ...rest, from_egp: ps.length ? Math.min(...ps) : null, by_lab: Object.fromEntries(rows.map((p) => [p.lab_id, p.price_egp])) } as Test;
+    return withPrices(rest, (lab_prices ?? []).filter((p: any) => p.active !== false));
   });
+}
+
+function withPrices(t: Test, rows: { lab_id: string; price_egp: number; list_price_egp: number | null }[]): Test {
+  const cheapest = rows.reduce<(typeof rows)[number] | null>((a, r) => (!a || r.price_egp < a.price_egp ? r : a), null);
+  return {
+    ...t,
+    from_egp: cheapest?.price_egp ?? null,
+    from_list_egp: cheapest?.list_price_egp && cheapest.list_price_egp > cheapest.price_egp ? cheapest.list_price_egp : null,
+    by_lab: Object.fromEntries(rows.map((p) => [p.lab_id, p.price_egp])),
+    list_by_lab: Object.fromEntries(rows.filter((p) => p.list_price_egp != null).map((p) => [p.lab_id, p.list_price_egp as number])),
+  };
 }
 
 const demoPackages = [
@@ -95,8 +126,19 @@ export async function listPackages(tests: Test[]): Promise<Package[]> {
     .map((r) => {
       const ts = r.test_codes.map((c) => byCode.get(c)).filter((t): t is Test => !!t);
       const labs = ts.length ? Object.keys(ts[0].by_lab ?? {}).filter((lab) => ts.every((t) => t.by_lab?.[lab] != null)) : [];
-      const totals = labs.map((lab) => ts.reduce((a, t) => a + t.by_lab![lab], 0));
-      return { id: r.id, name_ar: r.name_ar, desc_ar: r.desc_ar, test_ids: ts.map((t) => t.id), from_egp: totals.length ? Math.min(...totals) : null };
+      const totals = labs.map((lab) => ({
+        price: ts.reduce((a, t) => a + t.by_lab![lab], 0),
+        list: ts.reduce((a, t) => a + (t.list_by_lab?.[lab] ?? t.by_lab![lab]), 0),
+      }));
+      const best = totals.reduce<(typeof totals)[number] | null>((a, x) => (!a || x.price < a.price ? x : a), null);
+      return {
+        id: r.id,
+        name_ar: r.name_ar,
+        desc_ar: r.desc_ar,
+        test_ids: ts.map((t) => t.id),
+        from_egp: best?.price ?? null,
+        from_list_egp: best && best.list > best.price ? best.list : null,
+      };
     })
     .filter((p) => p.test_ids.length >= 2);
 }
@@ -114,9 +156,14 @@ export async function compareLabs(testIds: string[]): Promise<LabQuote[]> {
           hours_ar: l.hours_ar,
           home_visit: l.home_visit,
           total_egp: ps.reduce((a, p) => a + p.price, 0),
+          list_total_egp: ps.reduce((a, p) => a + demoList(p.price), 0),
           result_hours: Math.max(...ps.map((p) => p.hours)),
           avg_stars: demoRatings[l.id]?.avg_stars ?? null,
           reviews: demoRatings[l.id]?.reviews ?? 0,
+          kind: l.kind,
+          phone: l.phone,
+          lat: l.lat,
+          lng: l.lng,
         };
       })
       .filter((x): x is LabQuote => x !== null)
@@ -135,7 +182,7 @@ export async function compareLabs(testIds: string[]): Promise<LabQuote[]> {
   }));
 }
 
-export async function getLabQuote(labId: string, testIds: string[]) {
+export async function getLabQuote(labId: string, testIds: string[]): Promise<{ lab: LabInfo; items: LabItem[] }> {
   if (isDemo) {
     const lab = demoLabs.find((l) => l.id === labId);
     if (!lab) throw new Error('المعمل ده مش موجود.');
@@ -143,13 +190,18 @@ export async function getLabQuote(labId: string, testIds: string[]) {
       .filter((p) => p.lab === labId && testIds.includes(p.test))
       .map((p) => {
         const t = demoTests.find((x) => x.id === p.test)!;
-        return { test_id: t.id, name_ar: t.name_ar, price_egp: p.price, result_hours: p.hours, prep_ar: t.prep_ar };
+        return { test_id: t.id, name_ar: t.name_ar, price_egp: p.price, list_price_egp: demoList(p.price), result_hours: p.hours, prep_ar: t.prep_ar };
       });
     return { lab, items };
   }
   const [{ data: lab, error: e1 }, { data: rows, error: e2 }] = await Promise.all([
-    supabase!.from('labs').select('id, name_ar, address_ar, hours_ar, home_visit').eq('id', labId).single(),
-    supabase!.from('lab_prices').select('test_id, price_egp, result_hours, tests(name_ar, prep_ar)').eq('lab_id', labId).eq('active', true).in('test_id', testIds),
+    supabase!.from('labs').select('id, name_ar, address_ar, hours_ar, home_visit, phone, lat, lng, kind').eq('id', labId).single(),
+    supabase!
+      .from('lab_prices')
+      .select('test_id, price_egp, list_price_egp, result_hours, tests(name_ar, prep_ar)')
+      .eq('lab_id', labId)
+      .eq('active', true)
+      .in('test_id', testIds),
   ]);
   fail(e1);
   fail(e2);
@@ -157,10 +209,34 @@ export async function getLabQuote(labId: string, testIds: string[]) {
     test_id: r.test_id,
     name_ar: r.tests.name_ar,
     price_egp: r.price_egp,
+    list_price_egp: r.list_price_egp,
     result_hours: r.result_hours,
     prep_ar: r.tests.prep_ar,
   }));
-  return { lab: lab as (typeof demoLabs)[number], items };
+  return { lab: lab as LabInfo, items };
+}
+
+const demoReviews: Review[] = [
+  { stars: 5, comment: 'اتعاملوا معايا بذوق، والنتيجة وصلتني تاني يوم على الموبايل.', created_at: new Date(Date.now() - 14 * 86_400_000).toISOString(), first_name: 'منى (مثال)' },
+  { stars: 4, comment: 'السعر زي ما شفته في التطبيق بالظبط، بس الانتظار كان طويل شوية.', created_at: new Date(Date.now() - 30 * 86_400_000).toISOString(), first_name: 'أحمد (مثال)' },
+];
+
+/** Public reviews (first name only) and how many gave each number of stars. */
+export async function labReviews(labId: string): Promise<{ reviews: Review[]; breakdown: Record<number, number> }> {
+  if (isDemo) {
+    if (labId !== 'lab-a') return { reviews: [], breakdown: {} };
+    return { reviews: demoReviews, breakdown: { 5: 18, 4: 4, 2: 1 } };
+  }
+  const [{ data: rows, error: e1 }, { data: counts, error: e2 }] = await Promise.all([
+    supabase!.rpc('lab_reviews_public', { p_lab: labId }),
+    supabase!.rpc('lab_rating_breakdown', { p_lab: labId }),
+  ]);
+  fail(e1);
+  fail(e2);
+  return {
+    reviews: ((rows ?? []) as Review[]).filter((r) => r.comment?.trim()),
+    breakdown: Object.fromEntries(((counts ?? []) as { stars: number; n: number }[]).map((c) => [c.stars, c.n])),
+  };
 }
 
 /** The signed-in user's id. Lists filter on it so staff accounts never see a lab's or everyone's rows here. */
@@ -378,5 +454,119 @@ export async function markNotificationsRead() {
     return;
   }
   const { error } = await supabase!.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null);
+  fail(error);
+}
+
+// ───────────────────────── prescriptions ─────────────────────────
+let demoPrescriptions: Prescription[] = [
+  {
+    id: 'rx-demo',
+    created_at: new Date(Date.now() - 5 * 86_400_000).toISOString(),
+    note: 'التحاليل دي لماما',
+    status: 'replied',
+    reply_ar: 'دي التحاليل اللي في الروشتة. السكر التراكمي مش محتاج صيام.',
+    test_ids: ['t-cbc', 't-a1c', 't-tsh'],
+    replied_at: new Date(Date.now() - 5 * 86_400_000 + 3_600_000).toISOString(),
+  },
+];
+
+export async function listPrescriptions(): Promise<Prescription[]> {
+  if (isDemo) return demoPrescriptions;
+  const { data, error } = await supabase!
+    .from('prescriptions')
+    .select('id, created_at, note, status, reply_ar, test_ids, replied_at')
+    .eq('owner_id', await myId())
+    .order('created_at', { ascending: false });
+  fail(error);
+  return (data ?? []) as Prescription[];
+}
+
+/** Uploads the photo to the private bucket (in the customer's own folder), then files the request. */
+export async function sendPrescription(photo: { uri: string; mimeType?: string | null }, note: string): Promise<Prescription> {
+  const clean = note.trim().slice(0, 300) || null;
+  if (isDemo) {
+    const rx: Prescription = { id: `rx-${Date.now()}`, created_at: new Date().toISOString(), note: clean, status: 'new', reply_ar: null, test_ids: [], replied_at: null };
+    demoPrescriptions = [rx, ...demoPrescriptions];
+    return rx;
+  }
+  const uid = await myId();
+  const type = photo.mimeType ?? 'image/jpeg';
+  const ext = type.includes('png') ? 'png' : type.includes('heic') ? 'heic' : type.includes('webp') ? 'webp' : 'jpg';
+  const path = `${uid}/${Date.now()}.${ext}`;
+  const body = await (await fetch(photo.uri)).arrayBuffer();
+  const { error: upErr } = await supabase!.storage.from('prescriptions').upload(path, body, { contentType: type });
+  fail(upErr);
+  const { data, error } = await supabase!
+    .from('prescriptions')
+    .insert({ owner_id: uid, file_path: path, note: clean })
+    .select('id, created_at, note, status, reply_ar, test_ids, replied_at')
+    .single();
+  fail(error);
+  return data as Prescription;
+}
+
+// ───────────────────────── periodic check-ups («متابعة العيلة») ─────────────────────────
+const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export function addMonths(iso: string, months: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const target = new Date(y, m - 1 + months, 1);
+  const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  return isoDay(new Date(target.getFullYear(), target.getMonth(), Math.min(d, last)));
+}
+const daysAgo = (n: number) => isoDay(new Date(Date.now() - n * 86_400_000));
+
+let demoCheckups: Omit<Checkup, 'next_due_on'>[] = [
+  { id: 'c-1', member_id: 'm-self', member_name: 'أنا', is_self: true, test_id: 't-a1c', test_name: 'سكر تراكمي', every_months: 3, last_done_on: daysAgo(80) },
+  { id: 'c-2', member_id: 'm-self', member_name: 'أنا', is_self: true, test_id: 't-vitd', test_name: 'فيتامين د', every_months: 12, last_done_on: daysAgo(390) },
+];
+
+export async function listCheckups(): Promise<Checkup[]> {
+  if (isDemo) {
+    return demoCheckups
+      .filter((c) => demoMembers.some((m) => m.id === c.member_id))
+      .map((c) => ({ ...c, next_due_on: addMonths(c.last_done_on, c.every_months) }))
+      .sort((a, b) => a.next_due_on.localeCompare(b.next_due_on));
+  }
+  const { data, error } = await supabase!
+    .from('checkup_reminders')
+    .select('id, member_id, test_id, every_months, last_done_on, next_due_on, member:family_members(full_name, relation), test:tests(name_ar)')
+    .eq('owner_id', await myId())
+    .order('next_due_on');
+  fail(error);
+  return (data ?? []).map((r: any) => ({
+    id: r.id,
+    member_id: r.member_id,
+    member_name: r.member?.full_name ?? '',
+    is_self: r.member?.relation === 'self',
+    test_id: r.test_id,
+    test_name: r.test?.name_ar ?? '',
+    every_months: r.every_months,
+    last_done_on: r.last_done_on,
+    next_due_on: r.next_due_on,
+  }));
+}
+
+export async function saveCheckup(input: { member_id: string; test_id: string; every_months: number; last_done_on: string }) {
+  if (input.last_done_on > isoDay(new Date())) throw new Error(friendlyError('future_date'));
+  if (isDemo) {
+    const member = demoMembers.find((m) => m.id === input.member_id);
+    const test = demoTests.find((t) => t.id === input.test_id);
+    const rest = demoCheckups.filter((c) => !(c.member_id === input.member_id && c.test_id === input.test_id));
+    demoCheckups = [
+      ...rest,
+      { id: `c-${Date.now()}`, ...input, member_name: member?.full_name ?? '', is_self: member?.relation === 'self', test_name: test?.name_ar ?? '' },
+    ];
+    return;
+  }
+  const { error } = await supabase!.from('checkup_reminders').upsert({ ...input, owner_id: await myId() }, { onConflict: 'member_id,test_id' });
+  fail(error);
+}
+
+export async function deleteCheckup(id: string) {
+  if (isDemo) {
+    demoCheckups = demoCheckups.filter((c) => c.id !== id);
+    return;
+  }
+  const { error } = await supabase!.from('checkup_reminders').delete().eq('id', id);
   fail(error);
 }

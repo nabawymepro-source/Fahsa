@@ -33,7 +33,8 @@ export function NoticeBanner() {
     const target = n!;
     setN(null);
     await markNotificationsRead().catch(() => {});
-    if (target.kind === 'result_ready') router.push('/family');
+    if (target.kind === 'result_ready' || target.kind === 'checkup_due') router.push('/family');
+    else if (target.kind === 'prescription_replied') router.push('/prescription');
     else if (target.booking_id) router.push({ pathname: '/voucher/[id]', params: { id: target.booking_id } });
     else router.push('/bookings');
   }

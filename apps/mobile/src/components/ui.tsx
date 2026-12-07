@@ -21,14 +21,14 @@ import { colors, fonts, radius, shadow } from '@/theme';
 type Variant = 'title' | 'heading' | 'price' | 'priceLg' | 'body' | 'bodyBold' | 'small' | 'label';
 
 const variants: Record<Variant, TextStyle> = {
-  title: { fontFamily: fonts.display, fontSize: 21, lineHeight: 31.5, color: colors.ink },
-  heading: { fontFamily: fonts.displayMedium, fontSize: 15, lineHeight: 23, color: colors.ink },
-  price: { fontFamily: fonts.display, fontSize: 17.5, lineHeight: 24.5, color: colors.ink },
-  priceLg: { fontFamily: fonts.displayHeavy, fontSize: 24.5, lineHeight: 33, color: colors.ink },
-  body: { fontFamily: fonts.body, fontSize: 13, lineHeight: 22, color: colors.ink },
-  bodyBold: { fontFamily: fonts.bodyBold, fontSize: 13, lineHeight: 22, color: colors.ink },
-  small: { fontFamily: fonts.body, fontSize: 11.5, lineHeight: 18, color: colors.muted },
-  label: { fontFamily: fonts.bodyBold, fontSize: 13, lineHeight: 21, color: colors.ink },
+  title: { fontFamily: fonts.display, fontSize: 20, lineHeight: 30, color: colors.ink },
+  heading: { fontFamily: fonts.displayMedium, fontSize: 14.5, lineHeight: 22, color: colors.ink },
+  price: { fontFamily: fonts.display, fontSize: 17, lineHeight: 24, color: colors.ink },
+  priceLg: { fontFamily: fonts.displayHeavy, fontSize: 21, lineHeight: 29, color: colors.ink },
+  body: { fontFamily: fonts.body, fontSize: 12.5, lineHeight: 20, color: colors.ink },
+  bodyBold: { fontFamily: fonts.bodyBold, fontSize: 12.5, lineHeight: 20, color: colors.ink },
+  small: { fontFamily: fonts.body, fontSize: 11, lineHeight: 17, color: colors.muted },
+  label: { fontFamily: fonts.bodyBold, fontSize: 13, lineHeight: 20, color: colors.ink },
 };
 
 export function Txt({ variant = 'body', style, ...rest }: TextProps & { variant?: Variant }) {
@@ -74,7 +74,7 @@ export function Screen({
   );
 }
 
-export function BackHeader({ title, subtitle, dark }: { title?: string; subtitle?: string; dark?: boolean }) {
+export function BackHeader({ title, subtitle, dark, right }: { title?: string; subtitle?: string; dark?: boolean; right?: ReactNode }) {
   return (
     <View style={s.headerRow}>
       <Pressable
@@ -82,16 +82,15 @@ export function BackHeader({ title, subtitle, dark }: { title?: string; subtitle
         accessibilityLabel="رجوع"
         onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         style={[s.iconBtn, dark && { backgroundColor: colors.inkSurface, borderColor: colors.inkSurface }]}>
-        <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
-          <Path d="m9 18 6-6-6-6" stroke={dark ? '#fff' : colors.ink} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+        <Svg width={19} height={19} viewBox="0 0 24 24" fill="none">
+          <Path d="M5 12h14M13 6l6 6-6 6" stroke={dark ? '#fff' : colors.ink} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
         </Svg>
       </Pressable>
-      {title ? (
-        <View style={{ flex: 1 }}>
-          <Txt variant="title" style={[{ fontSize: 19 }, dark && { color: '#fff' }]}>{title}</Txt>
-          {subtitle ? <Txt variant="small">{subtitle}</Txt> : null}
-        </View>
-      ) : null}
+      <View style={{ flex: 1 }}>
+        {title ? <Txt variant="title" numberOfLines={2} style={[{ fontSize: 17, lineHeight: 25 }, dark && { color: '#fff' }]}>{title}</Txt> : null}
+        {subtitle ? <Txt variant="small">{subtitle}</Txt> : null}
+      </View>
+      {right}
     </View>
   );
 }
@@ -106,13 +105,13 @@ export function Button({
 }: {
   label: string;
   onPress?: () => void;
-  kind?: 'primary' | 'dark' | 'ghost';
+  kind?: 'primary' | 'dark' | 'ghost' | 'light' | 'accent';
   disabled?: boolean;
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
-  const bg = kind === 'primary' ? colors.mint : kind === 'dark' ? colors.ink : colors.card;
-  const fg = kind === 'ghost' ? colors.mintText : '#fff';
+  const bg = kind === 'primary' || kind === 'dark' ? colors.ink : kind === 'accent' ? colors.mintSoft : colors.card;
+  const fg = kind === 'primary' || kind === 'dark' ? '#fff' : kind === 'accent' ? colors.mintText : colors.ink;
   return (
     <Pressable
       accessibilityRole="button"
@@ -122,15 +121,13 @@ export function Button({
       style={({ pressed }) => [
         s.btn,
         { backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
-        kind === 'primary' && !disabled && shadow(2),
-        kind === 'primary' && !disabled && { shadowColor: colors.mint },
         kind === 'ghost' && { borderWidth: 1, borderColor: colors.line },
         style,
       ]}>
       {loading ? (
         <ActivityIndicator color={fg} />
       ) : (
-        <Text maxFontSizeMultiplier={1.15} style={{ fontFamily: fonts.display, fontSize: 14, color: fg }}>{label}</Text>
+        <Text maxFontSizeMultiplier={1.15} style={{ fontFamily: fonts.bodyBold, fontSize: 13.5, color: fg }}>{label}</Text>
       )}
     </Pressable>
   );
@@ -143,7 +140,7 @@ export function Chip({ label, selected, onPress }: { label: string; selected?: b
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
       style={[s.chip, selected ? { backgroundColor: colors.ink, borderColor: colors.ink } : null]}>
-      <Text maxFontSizeMultiplier={1.15} style={{ fontFamily: selected ? fonts.bodyBold : fonts.bodyMedium, fontSize: 12, color: selected ? '#fff' : colors.ink }}>
+      <Text maxFontSizeMultiplier={1.15} style={{ fontFamily: selected ? fonts.bodyBold : fonts.body, fontSize: 12, color: selected ? '#fff' : colors.ink2 }}>
         {label}
       </Text>
     </Pressable>
@@ -151,15 +148,24 @@ export function Chip({ label, selected, onPress }: { label: string; selected?: b
 }
 
 export function Card({ children, style, highlight }: { children: ReactNode; style?: StyleProp<ViewStyle>; highlight?: boolean }) {
-  return <View style={[s.card, shadow(1), highlight && { borderWidth: 2, borderColor: colors.mint }, style]}>{children}</View>;
+  return <View style={[s.card, highlight && { borderWidth: 2, borderColor: colors.ink }, style]}>{children}</View>;
 }
 
-export function Badge({ label, tone = 'mint' }: { label: string; tone?: 'mint' | 'apricot' | 'glow' }) {
-  const bg = tone === 'mint' ? colors.mintSoft : tone === 'apricot' ? colors.apricotSoft : colors.successSoft;
-  const fg = tone === 'mint' ? colors.mintText : tone === 'apricot' ? '#B4471A' : colors.success;
+type Tone = 'mint' | 'apricot' | 'glow' | 'danger' | 'neutral' | 'dark';
+const TONES: Record<Tone, [string, string]> = {
+  mint: [colors.mintSoft, colors.mintText],
+  apricot: [colors.apricotSoft, '#92400E'],
+  glow: [colors.successSoft, colors.success],
+  danger: [colors.dangerSoft, colors.danger],
+  neutral: [colors.bg, colors.ink2],
+  dark: [colors.ink, '#fff'],
+};
+
+export function Badge({ label, tone = 'mint' }: { label: string; tone?: Tone }) {
+  const [bg, fg] = TONES[tone];
   return (
     <View style={{ backgroundColor: bg, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 }}>
-      <Text maxFontSizeMultiplier={1.15} style={{ fontFamily: fonts.bodyBold, fontSize: 11, color: fg }}>{label}</Text>
+      <Text maxFontSizeMultiplier={1.15} style={{ fontFamily: fonts.bodyBold, fontSize: 10.5, color: fg }}>{label}</Text>
     </View>
   );
 }
@@ -168,8 +174,43 @@ export function Row({ children, style, gap = 8 }: { children: ReactNode; style?:
   return <View style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]}>{children}</View>;
 }
 
+/** Floating white bar at the bottom of a screen: price on one side, the main button on the other. */
 export function Footer({ children }: { children: ReactNode }) {
   return <View style={[s.footer, shadow(2)]}>{children}</View>;
+}
+
+/** One rounded track with options inside it (sort orders and the like). */
+export function Segmented<T extends string>({ options, value, onChange }: { options: { key: T; label: string }[]; value: T; onChange: (k: T) => void }) {
+  return (
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.line, borderRadius: radius.pill, padding: 4, gap: 4 }}>
+      {options.map((o) => {
+        const on = o.key === value;
+        return (
+          <Pressable
+            key={o.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() => onChange(o.key)}
+            style={[{ flex: 1, height: 38, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' }, on && { backgroundColor: colors.card }, on && shadow(1)]}>
+            <Text maxFontSizeMultiplier={1.15} style={{ fontFamily: on ? fonts.bodyBold : fonts.body, fontSize: 12, color: on ? colors.ink : colors.ink2 }}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Round white icon button (44 pt) for headers and toolbars. */
+export function IconButton({ label, onPress, children, dark }: { label: string; onPress?: () => void; children: ReactNode; dark?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [s.iconBtn, dark && { backgroundColor: colors.ink }, { opacity: pressed ? 0.85 : 1 }]}>
+      {children}
+    </Pressable>
+  );
 }
 
 export function ErrorNote({ message }: { message: string }) {
@@ -187,34 +228,32 @@ const s = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    borderWidth: 1,
-    borderColor: colors.line,
     backgroundColor: colors.card,
-    ...shadow(1),
     alignItems: 'center',
     justifyContent: 'center',
   },
   btn: { height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   chip: {
-    height: 44,
+    height: 40,
     paddingHorizontal: 16,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: colors.card,
     backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  card: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 8 },
+  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, gap: 8 },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 20,
+    marginHorizontal: 14,
+    marginBottom: 12,
+    marginTop: 4,
+    padding: 10,
+    paddingStart: 16,
     backgroundColor: colors.card,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderRadius: 28,
   },
 });

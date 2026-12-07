@@ -29,6 +29,7 @@ function friendly(msg: string): string {
   if (msg.includes('user_not_found')) return 'مفيش حساب بالإيميل ده. اعمله الأول من Supabase Auth.';
   if (msg.includes('lab_not_found')) return 'المعمل مش موجود.';
   if (msg.includes('reference_required')) return 'اكتب رقم التحويل البنكي.';
+  if (msg.includes('reply_required')) return 'اختار تحاليل أو اكتب رد.';
   if (msg.includes('Invalid login')) return 'الإيميل أو كلمة السر غلط.';
   return 'حصلت مشكلة. جرّب تاني بعد شوية.';
 }
@@ -245,4 +246,69 @@ export async function listReviews(): Promise<Review[]> {
     .limit(200);
   fail(error);
   return (data ?? []).map((r: any) => ({ ...r, lab_name: r.lab?.name_ar ?? '—' }));
+}
+
+// ───────── prescriptions sent in the app ─────────
+export type CatalogTest = { id: string; code: string; name_ar: string; name_en: string | null; kind: 'lab' | 'radiology' };
+export type PrescriptionStatus = 'new' | 'replied';
+export type Prescription = {
+  id: string; file_path: string; note: string | null; status: PrescriptionStatus; reply_ar: string | null; test_ids: string[];
+  created_at: string; replied_at: string | null; customer_name: string | null; phone: string | null;
+};
+export const MAX_REPLY = 500;
+
+const dTests: CatalogTest[] = [
+  { id: 't1', code: 'CBC', name_ar: 'صورة دم كاملة', name_en: 'Complete Blood Count', kind: 'lab' },
+  { id: 't2', code: 'FBS', name_ar: 'سكر صائم', name_en: 'Fasting Blood Sugar', kind: 'lab' },
+  { id: 't3', code: 'HBA1C', name_ar: 'سكر تراكمي', name_en: 'HbA1c', kind: 'lab' },
+  { id: 't4', code: 'VITD', name_ar: 'فيتامين د', name_en: '25-OH Vitamin D', kind: 'lab' },
+  { id: 't5', code: 'TSH', name_ar: 'غدة درقية TSH', name_en: 'Thyroid Stimulating Hormone', kind: 'lab' },
+  { id: 't6', code: 'XR-CHEST', name_ar: 'أشعة عادية على الصدر', name_en: 'Chest X-ray', kind: 'radiology' },
+];
+let dPrescriptions: Prescription[] = [
+  { id: 'rx1', file_path: 'u-demo/rx1.jpg', note: 'الدكتور كتبها امبارح، محتاج أعرف أرخص معمل في سموحة.', status: 'new', reply_ar: null, test_ids: [], created_at: hoursAgo(1), replied_at: null, customer_name: 'أحمد محمود', phone: '+201012345678' },
+  { id: 'rx2', file_path: 'u-demo/rx2.jpg', note: null, status: 'new', reply_ar: null, test_ids: [], created_at: hoursAgo(6), replied_at: null, customer_name: null, phone: '+201112223344' },
+  { id: 'rx3', file_path: 'u-demo/rx3.jpg', note: 'لماما', status: 'replied', reply_ar: 'التحاليل دي لازم صيام ٨ ساعات قبلها.', test_ids: ['t2', 't3'], created_at: hoursAgo(30), replied_at: hoursAgo(28), customer_name: 'منى علي', phone: '+201223334455' },
+];
+
+/** The whole tests catalogue (small; public read), for the picker and to name the tests in a reply. */
+export async function listTests(): Promise<CatalogTest[]> {
+  if (isDemo) return dTests;
+  const { data, error } = await supabase!.from('tests').select('id, code, name_ar, name_en, kind').order('name_ar');
+  fail(error);
+  return (data ?? []) as CatalogTest[];
+}
+
+export async function listPrescriptions(status: PrescriptionStatus): Promise<Prescription[]> {
+  if (isDemo) return dPrescriptions.filter((r) => r.status === status).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const { data, error } = await supabase!
+    .from('prescriptions')
+    .select('id, file_path, note, status, reply_ar, test_ids, created_at, replied_at, owner:profiles(full_name, phone)')
+    .eq('status', status)
+    .order('created_at', { ascending: false })
+    .limit(200);
+  fail(error);
+  return (data ?? []).map(({ owner, ...r }: any) => ({ ...r, test_ids: r.test_ids ?? [], customer_name: owner?.full_name ?? null, phone: owner?.phone ?? null }));
+}
+
+/** A 10-minute link to the photo in the private 'prescriptions' bucket (null in demo mode: no storage). */
+export async function prescriptionPhotoUrl(filePath: string): Promise<string | null> {
+  if (isDemo) return null;
+  const { data, error } = await supabase!.storage.from('prescriptions').createSignedUrl(filePath, 600);
+  if (error || !data?.signedUrl) throw new Error('الصورة مش متاحة دلوقتي.');
+  return data.signedUrl;
+}
+
+export async function replyPrescription(id: string, reply: string, testIds: string[]) {
+  const text = reply.trim();
+  if (!text && testIds.length === 0) throw new Error(friendly('reply_required'));
+  if (text.length > MAX_REPLY) throw new Error(`الرد لازم يكون ${MAX_REPLY} حرف أو أقل.`);
+  if (isDemo) {
+    dPrescriptions = dPrescriptions.map((r) => (r.id === id ? { ...r, status: 'replied', reply_ar: text || null, test_ids: testIds, replied_at: new Date().toISOString() } : r));
+    return;
+  }
+  const { error } = await supabase!.rpc('admin_reply_prescription', { p_id: id, p_reply: text, p_test_ids: testIds });
+  if (error?.message.includes('already_replied')) throw new Error('الروشتة دي اترد عليها قبل كده. حدّث الصفحة.');
+  if (error?.message.includes('not_found')) throw new Error('الروشتة دي مش موجودة. حدّث الصفحة.');
+  fail(error);
 }

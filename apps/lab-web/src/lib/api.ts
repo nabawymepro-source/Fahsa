@@ -21,7 +21,9 @@ export const STATUS_AR: Record<Status, string> = {
 export type Lab = { id: string; name_ar: string };
 export type Voucher = { booking_id: string; code: string; status: Status; total_egp: number; member_name: string; birth_date: string | null; tests: string[]; paid_at: string | null; deposit_egp?: number | null };
 export type LabBooking = { id: string; code: string; status: Status; total_egp: number; created_at?: string; paid_at: string | null; checked_in_at: string | null; completed_at: string | null; member_name: string; tests: string[]; visit_at: string | null; home_visit: boolean; home_address: string | null; contact_phone?: string | null; deposit_egp?: number | null };
-export type PriceRow = { test_id: string; name_ar: string; code: string; kind: 'lab' | 'radiology'; price_egp: number; result_hours: number; active: boolean };
+/** list_price_egp: the lab's usual walk-in price (optional), shown struck through next to ours in the app. */
+export type PriceRow = { test_id: string; name_ar: string; code: string; kind: 'lab' | 'radiology'; price_egp: number; list_price_egp: number | null; result_hours: number; active: boolean };
+export const LIST_PRICE_TOO_LOW = 'السعر العادي لازم يكون أكبر من أو يساوي سعر لابي.';
 
 function friendly(msg: string): string {
   if (msg.includes('voucher_not_found')) return 'الكود ده مش موجود. اتأكد منه وجرّب تاني.';
@@ -29,6 +31,7 @@ function friendly(msg: string): string {
   if (msg.includes('voucher_not_valid')) return 'القسيمة دي اتستخدمت قبل كده، أو لسه متدفعتش.';
   if (msg.includes('not_checked_in')) return 'لازم تأكد وصول المريض الأول.';
   if (msg.includes('no_result_uploaded')) return 'ارفع ملف النتيجة الأول.';
+  if (msg.includes('list_price_egp')) return LIST_PRICE_TOO_LOW;
   if (msg.includes('Invalid login')) return 'الإيميل أو كلمة السر غلط.';
   return 'حصلت مشكلة. جرّب تاني بعد شوية.';
 }
@@ -49,10 +52,10 @@ let demo: LabBooking[] = [
   { id: 'd5', code: 'LB-1005', status: 'pending_payment', total_egp: 180, deposit_egp: 25, created_at: iso(15), paid_at: null, checked_in_at: null, completed_at: null, member_name: 'كريم سعيد', tests: ['سكر صايم'], visit_at: null, home_visit: false, home_address: null },
 ];
 let demoPrices: PriceRow[] = [
-  { test_id: 't1', name_ar: 'صورة دم كاملة', code: 'CBC', kind: 'lab', price_egp: 170, result_hours: 6, active: true },
-  { test_id: 't2', name_ar: 'فيتامين د', code: 'VITD', kind: 'lab', price_egp: 450, result_hours: 24, active: true },
-  { test_id: 't3', name_ar: 'سكر تراكمي', code: 'HBA1C', kind: 'lab', price_egp: 240, result_hours: 12, active: true },
-  { test_id: 't4', name_ar: 'غدة درقية TSH', code: 'TSH', kind: 'lab', price_egp: 210, result_hours: 24, active: true },
+  { test_id: 't1', name_ar: 'صورة دم كاملة', code: 'CBC', kind: 'lab', price_egp: 170, list_price_egp: 230, result_hours: 6, active: true },
+  { test_id: 't2', name_ar: 'فيتامين د', code: 'VITD', kind: 'lab', price_egp: 450, list_price_egp: 600, result_hours: 24, active: true },
+  { test_id: 't3', name_ar: 'سكر تراكمي', code: 'HBA1C', kind: 'lab', price_egp: 240, list_price_egp: null, result_hours: 12, active: true },
+  { test_id: 't4', name_ar: 'غدة درقية TSH', code: 'TSH', kind: 'lab', price_egp: 210, list_price_egp: null, result_hours: 24, active: true },
 ];
 let demoSignedIn = false;
 
@@ -155,16 +158,18 @@ export async function listPrices(labId: string): Promise<PriceRow[]> {
   if (isDemo) return demoPrices;
   const { data, error } = await supabase!
     .from('lab_prices')
-    .select('test_id, price_egp, result_hours, active, test:tests(name_ar, code, kind)')
+    .select('test_id, price_egp, list_price_egp, result_hours, active, test:tests(name_ar, code, kind)')
     .eq('lab_id', labId);
   fail(error);
   return (data ?? [])
-    .map((r: any) => ({ test_id: r.test_id, price_egp: r.price_egp, result_hours: r.result_hours, active: r.active, name_ar: r.test.name_ar, code: r.test.code, kind: r.test.kind }))
+    .map((r: any) => ({ test_id: r.test_id, price_egp: r.price_egp, list_price_egp: r.list_price_egp ?? null, result_hours: r.result_hours, active: r.active, name_ar: r.test.name_ar, code: r.test.code, kind: r.test.kind }))
     .sort((a, b) => a.name_ar.localeCompare(b.name_ar, 'ar'));
 }
 
-export async function updatePrice(labId: string, row: Pick<PriceRow, 'test_id' | 'price_egp' | 'result_hours' | 'active'>) {
+export async function updatePrice(labId: string, row: Pick<PriceRow, 'test_id' | 'price_egp' | 'list_price_egp' | 'result_hours' | 'active'>) {
   if (!Number.isInteger(row.price_egp) || row.price_egp <= 0) throw new Error('السعر لازم يكون رقم صحيح أكبر من صفر.');
+  if (row.list_price_egp !== null && !Number.isInteger(row.list_price_egp)) throw new Error('السعر العادي لازم يكون رقم صحيح، أو سيبه فاضي.');
+  if (row.list_price_egp !== null && row.list_price_egp < row.price_egp) throw new Error(LIST_PRICE_TOO_LOW);
   if (!Number.isInteger(row.result_hours) || row.result_hours <= 0) throw new Error('وقت النتيجة لازم يكون عدد ساعات صحيح.');
   if (isDemo) {
     demoPrices = demoPrices.map((p) => (p.test_id === row.test_id ? { ...p, ...row } : p));
@@ -172,7 +177,7 @@ export async function updatePrice(labId: string, row: Pick<PriceRow, 'test_id' |
   }
   const { error } = await supabase!
     .from('lab_prices')
-    .update({ price_egp: row.price_egp, result_hours: row.result_hours, active: row.active, updated_at: new Date().toISOString() })
+    .update({ price_egp: row.price_egp, list_price_egp: row.list_price_egp, result_hours: row.result_hours, active: row.active, updated_at: new Date().toISOString() })
     .eq('lab_id', labId)
     .eq('test_id', row.test_id);
   fail(error);

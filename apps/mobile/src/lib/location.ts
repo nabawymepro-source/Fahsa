@@ -5,11 +5,14 @@ import { arNum } from './format';
 export type Coords = { lat: number; lng: number };
 let cached: Coords | null = null;
 
-/** The phone's position, asked once per session. Null when the customer says no or it fails. */
-export async function getMyLocation(): Promise<Coords | null> {
+/**
+ * The phone's position, cached for the session. Null when the customer says no or it fails.
+ * With `ask: false` it never shows the permission prompt (used to show distances quietly).
+ */
+export async function getMyLocation({ ask = true }: { ask?: boolean } = {}): Promise<Coords | null> {
   if (cached) return cached;
   try {
-    const { status } = await Location.requestForegroundPermissionsAsync();
+    const { status } = ask ? await Location.requestForegroundPermissionsAsync() : await Location.getForegroundPermissionsAsync();
     if (status !== 'granted') return null;
     const p = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
     cached = { lat: p.coords.latitude, lng: p.coords.longitude };
@@ -32,7 +35,7 @@ export function distanceKm(a: Coords, b: Coords): number {
 /** 0.8 → "٨٠٠ م", 3.64 → "٣٫٦ كم" */
 export function kmLabel(km: number): string {
   if (km < 1) return `${arNum(Math.max(100, Math.round(km * 10) * 100))} م`;
-  return `${arNum(km < 10 ? km.toFixed(1).replace('.', '٫') : Math.round(km))} كم`;
+  return `${arNum(km < 10 ? km.toFixed(1) : Math.round(km))} كم`;
 }
 
 /** Directions in Google Maps (opens the app when installed). */

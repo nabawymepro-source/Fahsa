@@ -350,9 +350,58 @@ reset role;
 select pg_temp.act_as('44444444-4444-4444-4444-444444444444');
 select public.admin_reply_prescription((select id from public.prescriptions limit 1), 'فيها تحليلين', array(select id from public.tests where code in ('CBC','VITD')));
 select pg_temp.check((select status from public.prescriptions limit 1) = 'replied' and (select cardinality(test_ids) from public.prescriptions limit 1) = 2, 'admin: replies with the tests');
+do $$ begin
+  perform public.admin_reply_prescription((select id from public.prescriptions limit 1), 'رد تاني', '{}');
+  raise exception 'FAIL: replied twice';
+exception when others then if sqlerrm not like '%already_replied%' then raise; end if; raise notice 'ok  admin: cannot reply twice to the same prescription';
+end $$;
 reset role;
 select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
 select pg_temp.check((select count(*) from public.notifications where kind = 'prescription_replied') = 1, 'customer B: gets a notification for the reply');
 reset role;
+
+-- 18. Periodic check-ups («متابعة العيلة»).
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+insert into public.checkup_reminders (member_id, test_id, every_months, last_done_on)
+values ((select id from public.family_members where relation = 'self'), (select id from public.tests where code = 'HBA1C'), 3, current_date - 88);
+select pg_temp.check((select next_due_on from public.checkup_reminders) = ((current_date - 88) + interval '3 months')::date,
+  'customer B: adds a 3-month follow-up and the next date is worked out');
+do $$ begin
+  insert into public.checkup_reminders (member_id, test_id, every_months, last_done_on)
+  values ((select id from public.family_members where owner_id = '11111111-1111-1111-1111-111111111111' limit 1), (select id from public.tests where code = 'CBC'), 6, current_date);
+  raise exception 'FAIL: follow-up on someone else''s family member';
+exception when insufficient_privilege then raise notice 'ok  customer B: cannot add a follow-up for A''s family';
+end $$;
+do $$ begin
+  insert into public.checkup_reminders (member_id, test_id, every_months, last_done_on)
+  values ((select id from public.family_members where relation = 'self'), (select id from public.tests where code = 'CBC'), 6, current_date + 3);
+  raise exception 'FAIL: last done in the future';
+exception when others then if sqlerrm not like '%future_date%' then raise; end if; raise notice 'ok  customer B: last done date cannot be in the future';
+end $$;
+do $$ begin
+  insert into public.checkup_reminders (member_id, test_id, every_months, last_done_on)
+  values ((select id from public.family_members where relation = 'self'), (select id from public.tests where code = 'CBC'), 5, current_date);
+  raise exception 'FAIL: odd repeat';
+exception when check_violation then raise notice 'ok  customer B: repeat is 1, 2, 3, 4, 6 or 12 months';
+end $$;
+reset role;
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
+select pg_temp.check((select count(*) from public.checkup_reminders) = 0, 'customer A: cannot see B''s follow-ups');
+reset role;
+select pg_temp.check(public.notify_due_checkups() = 1, 'a follow-up due within a week gets a reminder');
+select pg_temp.check(public.notify_due_checkups() = 0, 'and only one per due date');
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+select pg_temp.check((select count(*) from public.notifications where kind = 'checkup_due' and title_ar like 'معاد %') = 1, 'customer B: sees the reminder notification');
+reset role;
+-- Doing the test through Labby restarts the follow-up from the visit day.
+insert into public.bookings (id, customer_id, member_id, lab_id, total_egp, commission_pct)
+values ('bbbbbbbb-0000-0000-0000-000000000018', '22222222-2222-2222-2222-222222222222',
+        (select id from public.family_members where owner_id = '22222222-2222-2222-2222-222222222222' and relation = 'self'),
+        '00000000-0000-0000-0000-00000000000a', 240, 12);
+insert into public.booking_items (booking_id, test_id, price_egp, result_hours)
+values ('bbbbbbbb-0000-0000-0000-000000000018', (select id from public.tests where code = 'HBA1C'), 240, 12);
+update public.bookings set status = 'checked_in', checked_in_at = now() where id = 'bbbbbbbb-0000-0000-0000-000000000018';
+select pg_temp.check((select last_done_on from public.checkup_reminders) = (now() at time zone 'Africa/Cairo')::date
+  and (select notified_for from public.checkup_reminders) is null, 'check-in moves the follow-up on and re-arms the reminder');
 
 \echo ALL RLS TESTS PASSED
