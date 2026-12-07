@@ -54,6 +54,10 @@ export type Booking = {
   code: string;
   status: BookingStatus;
   total_egp: number;
+  /** Paid online to book (Fahsa's fee); the rest is paid at the lab. Null on older full-prepay bookings. */
+  deposit_egp: number | null;
+  /** When the customer tapped «حوّلت». */
+  payment_claimed_at: string | null;
   created_at: string;
   hold_until: string;
   visit_at: string | null;
@@ -80,7 +84,7 @@ export const RELATION_AR: Record<Relation, string> = {
 
 export const STATUS_AR: Record<BookingStatus, string> = {
   pending_payment: 'مستني الدفع',
-  paid: 'مدفوع',
+  paid: 'مؤكد',
   checked_in: 'اتعمل الفحص',
   completed: 'النتيجة جاهزة',
   cancelled: 'اتلغى',

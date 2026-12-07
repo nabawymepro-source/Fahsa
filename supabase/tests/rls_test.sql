@@ -43,6 +43,9 @@ create temp table a_booking as
     (select id from public.family_members where relation = 'self'),
     array(select id from public.tests where code in ('CBC','VITD')));
 select pg_temp.check((select total_egp from a_booking) = 620, 'customer: booking total = 620');
+select pg_temp.check((select deposit_egp from a_booking) = 75, 'customer: deposit = 12% of 620 rounded up to 5 = 75');
+select pg_temp.check(public.booking_deposit('00000000-0000-0000-0000-00000000000a', 620) = 75, 'customer: deposit shown before booking matches');
+select pg_temp.check((select payment_claimed_at from public.claim_payment((select id from a_booking))) is not null, 'customer: can say they transferred');
 select pg_temp.check((select status::text from a_booking) = 'pending_payment', 'customer: new booking is pending_payment');
 select pg_temp.check((select code from a_booking) like 'FH-%', 'customer: booking gets an FH- code');
 select pg_temp.check((select count(*) from public.booking_items) = 2, 'customer: sees own 2 booking items');
@@ -104,6 +107,7 @@ reset role;
 select pg_temp.act_as('44444444-4444-4444-4444-444444444444');
 select pg_temp.check((select status::text from public.confirm_payment((select id from a_booking), 'instapay', 'IP-123')) = 'paid',
   'admin: confirms payment → paid');
+select pg_temp.check((select amount_egp from public.payments where booking_id = (select id from a_booking)) = 75, 'admin: payment row is the deposit');
 reset role;
 
 -- 7. Lab staff now sees it and checks in the voucher.
@@ -171,10 +175,10 @@ select pg_temp.check((select count(*) from public.admin_list_staff() where email
 select pg_temp.check((select role::text from public.profiles where id = '55555555-5555-5555-5555-555555555555') = 'lab_staff', 'admin: linked user becomes lab_staff');
 select pg_temp.check((select bookings from public.admin_settlement(current_date - 1, current_date + 1) where lab_id = '00000000-0000-0000-0000-00000000000a') = 1,
   'admin: settlement counts the checked-in booking');
-select pg_temp.check((select commission_egp from public.admin_settlement(current_date - 1, current_date + 1) where lab_id = '00000000-0000-0000-0000-00000000000a') = 74,
-  'admin: commission = 12% of 620 = 74 (rounded)');
-select pg_temp.check((select payable_egp from public.admin_settlement(current_date - 1, current_date + 1) where lab_id = '00000000-0000-0000-0000-00000000000a') = 546,
-  'admin: lab is owed 620 - 74 = 546');
+select pg_temp.check((select commission_egp from public.admin_settlement(current_date - 1, current_date + 1) where lab_id = '00000000-0000-0000-0000-00000000000a') = 75,
+  'admin: commission on a deposit booking = the deposit (75)');
+select pg_temp.check((select payable_egp from public.admin_settlement(current_date - 1, current_date + 1) where lab_id = '00000000-0000-0000-0000-00000000000a') = 0,
+  'admin: nothing owed to the lab (it collected the rest at reception)');
 select public.admin_unlink_staff('55555555-5555-5555-5555-555555555555', '00000000-0000-0000-0000-00000000000b');
 select pg_temp.check((select role::text from public.profiles where id = '55555555-5555-5555-5555-555555555555') = 'customer', 'admin: unlinking the last lab returns the user to customer');
 reset role;

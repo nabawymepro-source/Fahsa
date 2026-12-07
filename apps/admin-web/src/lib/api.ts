@@ -13,7 +13,7 @@ export type Method = 'instapay' | 'wallet' | 'card';
 export const METHOD_AR: Record<Method, string> = { instapay: 'InstaPay', wallet: 'محفظة موبايل', card: 'كارت' };
 
 export type AdminBooking = {
-  id: string; code: string; status: Status; total_egp: number; created_at: string; hold_until: string; paid_at: string | null;
+  id: string; code: string; status: Status; total_egp: number; deposit_egp?: number | null; payment_claimed_at?: string | null; created_at: string; hold_until: string; paid_at: string | null;
   lab_name: string; member_name: string; phone: string | null;
 };
 export type Lab = { id: string; name_ar: string; kind: 'lab' | 'radiology' | 'both'; area_id: string; address_ar: string | null; phone: string | null; hours_ar: string | null; home_visit: boolean; commission_pct: number; active: boolean };
@@ -45,12 +45,12 @@ let dLabs: Lab[] = [
   { id: 'lab-c', name_ar: 'مركز (ج) – مثال', kind: 'both', area_id: 'smouha', address_ar: '[العنوان]', phone: null, hours_ar: '٢٤ ساعة', home_visit: false, commission_pct: 10, active: false },
 ];
 let dBookings: AdminBooking[] = [
-  { id: 'b1', code: 'FH-1007', status: 'pending_payment', total_egp: 620, created_at: t(6), hold_until: t(-9), paid_at: null, lab_name: 'معمل (أ) – مثال', member_name: 'أحمد محمود', phone: '+201012345678' },
-  { id: 'b2', code: 'FH-1006', status: 'pending_payment', total_egp: 240, created_at: t(35), hold_until: t(20), paid_at: null, lab_name: 'معمل (ب) – مثال', member_name: 'منى علي', phone: '+201112223344' },
-  { id: 'b3', code: 'FH-1005', status: 'cancelled', total_egp: 185, created_at: t(600), hold_until: t(585), paid_at: t(590), lab_name: 'معمل (ب) – مثال', member_name: 'سامي فؤاد', phone: '+201223334455' },
-  { id: 'b4', code: 'FH-1004', status: 'completed', total_egp: 450, created_at: t(3000), hold_until: t(2985), paid_at: t(2990), lab_name: 'معمل (أ) – مثال', member_name: 'سامية حسن', phone: '+201001112223' },
-  { id: 'b5', code: 'FH-1003', status: 'checked_in', total_egp: 210, created_at: t(400), hold_until: t(385), paid_at: t(390), lab_name: 'معمل (أ) – مثال', member_name: 'يوسف أحمد', phone: '+201001112223' },
-  { id: 'b6', code: 'FH-1002', status: 'paid', total_egp: 220, created_at: t(200), hold_until: t(185), paid_at: t(190), lab_name: 'معمل (ب) – مثال', member_name: 'هالة سعيد', phone: '+201556667788' },
+  { id: 'b1', code: 'FH-1007', status: 'pending_payment', total_egp: 620, deposit_egp: 75, payment_claimed_at: t(2), created_at: t(6), hold_until: t(-9), paid_at: null, lab_name: 'معمل (أ) – مثال', member_name: 'أحمد محمود', phone: '+201012345678' },
+  { id: 'b2', code: 'FH-1006', status: 'pending_payment', total_egp: 240, deposit_egp: 30, created_at: t(35), hold_until: t(20), paid_at: null, lab_name: 'معمل (ب) – مثال', member_name: 'منى علي', phone: '+201112223344' },
+  { id: 'b3', code: 'FH-1005', status: 'cancelled', total_egp: 185, deposit_egp: 25, created_at: t(600), hold_until: t(585), paid_at: t(590), lab_name: 'معمل (ب) – مثال', member_name: 'سامي فؤاد', phone: '+201223334455' },
+  { id: 'b4', code: 'FH-1004', status: 'completed', total_egp: 450, deposit_egp: 55, created_at: t(3000), hold_until: t(2985), paid_at: t(2990), lab_name: 'معمل (أ) – مثال', member_name: 'سامية حسن', phone: '+201001112223' },
+  { id: 'b5', code: 'FH-1003', status: 'checked_in', total_egp: 210, deposit_egp: 30, created_at: t(400), hold_until: t(385), paid_at: t(390), lab_name: 'معمل (أ) – مثال', member_name: 'يوسف أحمد', phone: '+201001112223' },
+  { id: 'b6', code: 'FH-1002', status: 'paid', total_egp: 220, deposit_egp: 30, created_at: t(200), hold_until: t(185), paid_at: t(190), lab_name: 'معمل (ب) – مثال', member_name: 'هالة سعيد', phone: '+201556667788' },
 ];
 let dStaff: Staff[] = [{ user_id: 'u1', email: 'reception@lab-a.example', lab_id: 'lab-a', lab_name: 'معمل (أ) – مثال' }];
 let demoIn = false;
@@ -78,14 +78,15 @@ export async function amIAdmin(): Promise<boolean> {
 }
 
 // ───────── bookings / payments ─────────
-const SELECT = 'id, code, status, total_egp, created_at, hold_until, paid_at, lab:labs(name_ar), member:family_members(full_name), customer:profiles(phone)';
+const SELECT = 'id, code, status, total_egp, deposit_egp, payment_claimed_at, created_at, hold_until, paid_at, lab:labs(name_ar), member:family_members(full_name), customer:profiles(phone)';
 const mapB = (r: any): AdminBooking => ({ ...r, lab_name: r.lab?.name_ar ?? '—', member_name: r.member?.full_name ?? '—', phone: r.customer?.phone ?? null });
 
 export async function listPending(): Promise<AdminBooking[]> {
   if (isDemo) return dBookings.filter((b) => b.status === 'pending_payment');
   const { data, error } = await supabase!.from('bookings').select(SELECT).eq('status', 'pending_payment').order('created_at', { ascending: false });
   fail(error);
-  return (data ?? []).map(mapB);
+  // Customers who tapped «حوّلت» first.
+  return (data ?? []).map(mapB).sort((x, y) => Number(!!y.payment_claimed_at) - Number(!!x.payment_claimed_at));
 }
 export async function listToRefund(): Promise<AdminBooking[]> {
   if (isDemo) return dBookings.filter((b) => b.status === 'cancelled' && b.paid_at);

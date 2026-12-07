@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
 import { BackHeader, Button, Card, Chip, ErrorNote, Row, Screen, Txt } from '@/components/ui';
-import { createBooking, getLabQuote, listMembers, needsName, setMyName } from '@/lib/api';
+import { createBooking, getDeposit, getLabQuote, listMembers, needsName, setMyName } from '@/lib/api';
 import { egp } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { RELATION_AR, type Member, type PaymentMethod, type VisitChoice } from '@/lib/types';
@@ -27,6 +27,7 @@ export default function CheckoutScreen() {
   const [method, setMethod] = useState<PaymentMethod>('instapay');
   const [visit, setVisit] = useState<VisitChoice>({ visit_at: null, home_visit: false, home_address: null });
   const [myName, setMyNameText] = useState('');
+  const [deposit, setDeposit] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,12 +42,18 @@ export default function CheckoutScreen() {
       .catch((e) => setError(e.message));
   }, [lab, testIds, signedIn]);
 
+  useEffect(() => {
+    if (!quote) return;
+    getDeposit(lab, quote.items.reduce((a, i) => a + i.price_egp, 0)).then(setDeposit).catch(() => setDeposit(null));
+  }, [quote, lab]);
+
   if (ready && !signedIn) {
     return <Redirect href={{ pathname: '/login', params: { next: `/checkout?lab=${lab}&tests=${tests}` } }} />;
   }
 
   const askName = needsName(members.find((m) => m.id === member));
   const total = quote?.items.reduce((a, i) => a + i.price_egp, 0) ?? 0;
+  const atLab = deposit != null ? total - deposit : null;
 
   async function pay() {
     if (!member) return;
@@ -84,11 +91,23 @@ export default function CheckoutScreen() {
             <Txt style={{ color: colors.ink2 }}>رسوم سحب أو خدمة</Txt>
             <Txt variant="bodyBold" style={{ color: colors.mintText }}>{egp(0)}</Txt>
           </Row>
-          <View style={{ borderTopWidth: 2, borderStyle: 'dashed', borderTopColor: colors.line, paddingTop: 12 }}>
+          <View style={{ borderTopWidth: 2, borderStyle: 'dashed', borderTopColor: colors.line, paddingTop: 12, gap: 8 }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <Txt variant="bodyBold">الإجمالي النهائي</Txt>
               <Txt variant="price" style={{ fontSize: 26, lineHeight: 33 }}>{egp(total)}</Txt>
             </Row>
+            {deposit != null ? (
+              <View style={{ backgroundColor: colors.mintSoft, borderRadius: 14, padding: 10, gap: 4 }}>
+                <Row style={{ justifyContent: 'space-between' }}>
+                  <Txt variant="bodyBold">تدفع دلوقتي (عربون)</Txt>
+                  <Txt variant="bodyBold" style={{ color: colors.mintText }}>{egp(deposit)}</Txt>
+                </Row>
+                <Row style={{ justifyContent: 'space-between' }}>
+                  <Txt style={{ color: colors.ink2 }}>الباقي تدفعه في المعمل</Txt>
+                  <Txt variant="bodyBold">{egp(atLab ?? 0)}</Txt>
+                </Row>
+              </View>
+            ) : null}
           </View>
         </Card>
       ) : null}
@@ -119,7 +138,7 @@ export default function CheckoutScreen() {
       <Txt variant="label">هتروح إمتى؟</Txt>
       <VisitPicker value={visit} onChange={setVisit} homeVisitAvailable={!!quote?.lab.home_visit} />
 
-      <Txt variant="label">هتدفع إزاي؟</Txt>
+      <Txt variant="label">هتدفع العربون إزاي؟</Txt>
       {METHODS.map((m) => {
         const on = m.id === method;
         return (
@@ -142,8 +161,8 @@ export default function CheckoutScreen() {
       })}
 
       {error ? <ErrorNote message={error} /> : null}
-      <Txt variant="small" style={{ color: colors.ink2 }}>لو لغيت قبل الفحص، فلوسك بترجعلك كاملة خلال ٤٨ ساعة.</Txt>
-      <Button label={`احجز وحوّل ${egp(total)}`} onPress={pay} loading={busy} disabled={!quote || !member} />
+      <Txt variant="small" style={{ color: colors.ink2 }}>العربون بيثبّت حجزك وسعرك. لو لغيت قبل الفحص، بيرجعلك كامل خلال ٤٨ ساعة.</Txt>
+      <Button label={deposit != null ? `احجز وادفع العربون ${egp(deposit)}` : 'احجز'} onPress={pay} loading={busy} disabled={!quote || !member || deposit == null} />
     </Screen>
   );
 }

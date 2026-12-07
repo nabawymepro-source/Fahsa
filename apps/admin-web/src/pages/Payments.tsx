@@ -60,9 +60,13 @@ export function Payments({ onChanged }: { onChanged: () => void }) {
             <div className="row between">
               <div className="row">
                 <span className="num" dir="ltr">{b.code}</span>
+                {b.payment_claimed_at ? <span className="badge">العميل قال إنه حوّل</span> : null}
                 {expired(b) ? <span className="badge warn">الحجز المحفوظ خلص وقته</span> : <span className="badge">محفوظ</span>}
               </div>
-              <span className="num" style={{ fontSize: 22 }}>{egp(b.total_egp)}</span>
+              <span style={{ textAlign: 'left' }}>
+                <span className="num" style={{ fontSize: 22 }}>{egp(b.deposit_egp ?? b.total_egp)}</span>
+                {b.deposit_egp != null ? <div className="muted" style={{ fontSize: 12 }}>عربون من {egp(b.total_egp)}</div> : null}
+              </span>
             </div>
             <div className="row" style={{ gap: 18 }}>
               <span><span className="muted">المريض: </span>{b.member_name}</span>
@@ -100,7 +104,7 @@ export function Payments({ onChanged }: { onChanged: () => void }) {
           <article key={b.id} className="card" style={{ display: 'grid', gap: 10, borderColor: 'var(--apricot)' }}>
             <div className="row between">
               <span className="row"><span className="num" dir="ltr">{b.code}</span><span className="badge warn">اتلغى بعد الدفع</span></span>
-              <span className="num" style={{ fontSize: 20 }}>{egp(b.total_egp)}</span>
+              <span className="num" style={{ fontSize: 20 }}>{egp(b.deposit_egp ?? b.total_egp)}</span>
             </div>
             <div className="row" style={{ gap: 18 }}>
               <span>{b.member_name}</span>

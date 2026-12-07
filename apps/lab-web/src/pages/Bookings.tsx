@@ -5,7 +5,7 @@ import { ago, arNum, egp } from '../lib/format';
 
 const FILTERS: { id: Status; label: string }[] = [
   { id: 'checked_in', label: 'مستنيين النتيجة' },
-  { id: 'paid', label: 'مدفوع ولسه ماجاش' },
+  { id: 'paid', label: 'مؤكد ولسه ماجاش' },
   { id: 'completed', label: 'خلصت' },
   { id: 'pending_payment', label: 'مستني الدفع' },
 ];
@@ -46,12 +46,12 @@ export function Bookings({ labId, bookings, onChanged }: { labId: string; bookin
     <>
       <header>
         <h1>الحجوزات</h1>
-        <p className="muted">«مستني الدفع» يعني العميل حجز ولسه محوّلش. متعملش الفحص غير لما يبقى مدفوع.</p>
+        <p className="muted">«مستني الدفع» يعني العميل حجز ولسه مدفعش العربون. متعملش الفحص غير لما الحجز يبقى مؤكد.</p>
       </header>
 
       <div className="stats">
         <div className="card"><div className="muted">مستنيين النتيجة</div><div className="big-num">{arNum(count('checked_in'))}</div></div>
-        <div className="card"><div className="muted">مدفوع ولسه ماجاش</div><div className="big-num">{arNum(count('paid'))}</div></div>
+        <div className="card"><div className="muted">مؤكد ولسه ماجاش</div><div className="big-num">{arNum(count('paid'))}</div></div>
         <div className="card"><div className="muted">خلصت</div><div className="big-num">{arNum(count('completed'))}</div></div>
       </div>
 
@@ -97,7 +97,10 @@ export function Bookings({ labId, bookings, onChanged }: { labId: string; bookin
                     {b.home_visit ? <div className="badge" title={b.home_address ?? ''} style={{ marginTop: 4 }}>زيارة منزلية</div> : null}
                     {b.home_visit && b.home_address ? <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{b.home_address}</div> : null}
                   </td>
-                  <td className="num">{egp(b.total_egp)}</td>
+                  <td className="num">
+                    {egp(b.total_egp)}
+                    {b.deposit_egp != null ? <div className="muted" style={{ fontSize: 12 }}>يتحصّل {egp(b.total_egp - b.deposit_egp)}</div> : null}
+                  </td>
                   <td className="muted">{ago(filter === 'pending_payment' ? (b.created_at ?? null) : filter === 'paid' ? b.paid_at : filter === 'checked_in' ? b.checked_in_at : b.completed_at)}</td>
                   <td>
                     {b.status === 'checked_in' ? (

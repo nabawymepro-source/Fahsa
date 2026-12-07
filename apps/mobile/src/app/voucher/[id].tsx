@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { ActivityIndicator, Alert, Platform, Pressable, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { WhatsAppLink } from '@/components/whatsapp';
 
 import { BackHeader, Button, ErrorNote, Row, Screen, Txt } from '@/components/ui';
-import { cancelBooking, demoCompleteVisit, demoConfirmPayment, getBooking, rateBooking } from '@/lib/api';
+import { cancelBooking, claimPayment, demoCompleteVisit, demoConfirmPayment, getBooking, rateBooking } from '@/lib/api';
 import { egp, visitLabel } from '@/lib/format';
 import { isDemo } from '@/lib/supabase';
 import { STATUS_AR, type Booking, type PaymentMethod } from '@/lib/types';
@@ -82,7 +83,14 @@ export default function VoucherScreen() {
           <View style={{ padding: 16, flexDirection: 'row', flexWrap: 'wrap', rowGap: 10 }}>
             <Field label="المعمل" value={b.lab.name_ar} />
             <Field label="المريض" value={b.member.full_name} />
-            <Field label="المبلغ" value={`${egp(b.total_egp)} · ${STATUS_AR[b.status]}`} />
+            {b.deposit_egp != null ? (
+              <>
+                <Field label="العربون" value={`${egp(b.deposit_egp)} · ${paid ? 'مدفوع' : 'لسه'}`} />
+                <Field label="الباقي في المعمل" value={egp(b.total_egp - b.deposit_egp)} />
+              </>
+            ) : (
+              <Field label="المبلغ" value={`${egp(b.total_egp)} · ${STATUS_AR[b.status]}`} />
+            )}
             <Field label="التحضير" value={prep} />
             <Field label="الميعاد" value={b.visit_at ? visitLabel(b.visit_at) : 'أي وقت في مواعيد المعمل'} />
             {b.home_visit ? <Field label="زيارة منزلية" value={b.home_address ?? ''} wide /> : null}
@@ -101,13 +109,22 @@ export default function VoucherScreen() {
             ) : paid ? (
               <>
                 <QRCode value={b.code} size={140} color={colors.ink} backgroundColor="#fff" />
-                <Txt variant="small" style={{ textAlign: 'center' }}>قدّم القسيمة دي في الاستقبال</Txt>
+                <Txt variant="small" style={{ textAlign: 'center' }}>
+                  {b.deposit_egp != null && b.status === 'paid' ? `قدّم القسيمة دي في الاستقبال، وادفع الباقي هناك: ${egp(b.total_egp - b.deposit_egp)}` : 'قدّم القسيمة دي في الاستقبال'}
+                </Txt>
                 {isDemo && b.status === 'paid' ? (
                   <Button kind="ghost" style={{ alignSelf: 'stretch' }} label="تجريبي: اعتبر الزيارة تمت" onPress={async () => { await demoCompleteVisit(id); setB(await getBooking(id)); }} />
                 ) : null}
               </>
             ) : (
-              <PayInstructions code={b.code} amount={egp(b.total_egp)} method={method} onDemoPaid={async () => { await demoConfirmPayment(id); setB(await getBooking(id)); }} />
+              <PayInstructions
+                code={b.code}
+                amount={b.deposit_egp ?? b.total_egp}
+                method={method}
+                claimed={!!b.payment_claimed_at}
+                onClaim={async () => { await claimPayment(id); setB(await getBooking(id)); }}
+                onDemoPaid={async () => { await demoConfirmPayment(id); setB(await getBooking(id)); }}
+              />
             )}
           </View>
         </View>
@@ -144,31 +161,56 @@ function Field({ label, value, wide }: { label: string; value: string; wide?: bo
 const INSTAPAY = process.env.EXPO_PUBLIC_INSTAPAY_ADDRESS; // e.g. fahsa@instapay
 const WALLET = process.env.EXPO_PUBLIC_WALLET_NUMBER; // e.g. 01012345678 (Vodafone Cash)
 
-function PayInstructions({ code, amount, method, onDemoPaid }: { code: string; amount: string; method?: PaymentMethod; onDemoPaid: () => void }) {
+function PayInstructions({ code, amount, method, claimed, onClaim, onDemoPaid }: { code: string; amount: number; method?: PaymentMethod; claimed: boolean; onClaim: () => Promise<void>; onDemoPaid: () => void }) {
+  const [busy, setBusy] = useState(false);
   const ways = [
     { id: 'instapay', label: 'InstaPay', to: INSTAPAY },
     { id: 'wallet', label: 'محفظة موبايل', to: WALLET },
   ].filter((w) => !method || w.id === method);
   return (
     <View style={{ alignSelf: 'stretch', gap: 10 }}>
-      <Txt variant="bodyBold" style={{ textAlign: 'center' }}>حوّل {amount} عشان القسيمة تتفعّل</Txt>
+      <Txt variant="bodyBold" style={{ textAlign: 'center' }}>فاضل خطوة: حوّل العربون {egp(amount)}</Txt>
       {ways.map((w) => (
-        <View key={w.id} style={{ backgroundColor: colors.bg, borderRadius: 14, padding: 12, gap: 2 }}>
-          <Txt variant="small">حوّل على {w.label}</Txt>
-          <Txt selectable style={{ fontFamily: fonts.displayMedium, fontSize: 15, letterSpacing: 0.5 }}>
-            {w.to ?? 'الرقم لسه متضافش'}
-          </Txt>
-        </View>
+        <CopyRow key={w.id} label={`١. حوّل على ${w.label}`} value={w.to ?? 'الرقم لسه متضافش'} copy={w.to} />
       ))}
-      <View style={{ backgroundColor: colors.apricotSoft, borderRadius: 14, padding: 12, gap: 2 }}>
-        <Txt variant="small">اكتب الكود ده في ملاحظة التحويل</Txt>
-        <Txt selectable style={{ fontFamily: fonts.displayMedium, fontSize: 15, letterSpacing: 1 }}>{code}</Txt>
-      </View>
-      <Txt variant="small" style={{ textAlign: 'center' }}>
-        أول ما الفلوس توصل، الـ QR هيظهر هنا. لو مدفعتش خلال ٢٤ ساعة، الحجز بيتلغى لوحده.
-      </Txt>
+      <CopyRow label="٢. المبلغ بالظبط" value={egp(amount)} copy={String(amount)} />
+      <CopyRow label="٣. اكتب الكود ده في ملاحظة التحويل" value={code} copy={code} accent />
+      {claimed ? (
+        <View style={{ backgroundColor: colors.mintSoft, borderRadius: 14, padding: 12 }}>
+          <Txt variant="bodyBold" style={{ textAlign: 'center', color: colors.mintText }}>تمام، بنراجع التحويل</Txt>
+          <Txt variant="small" style={{ textAlign: 'center' }}>أول ما نأكّده، الـ QR هيظهر هنا ويوصلك إشعار.</Txt>
+        </View>
+      ) : (
+        <Button
+          label="حوّلت ✓"
+          loading={busy}
+          onPress={async () => { setBusy(true); try { await onClaim(); } finally { setBusy(false); } }}
+        />
+      )}
+      <Txt variant="small" style={{ textAlign: 'center' }}>لو مدفعتش العربون خلال ٢٤ ساعة، الحجز بيتلغى لوحده.</Txt>
       {isDemo ? (
         <Button kind="ghost" label="تجريبي: اعتبر الفلوس وصلت" onPress={onDemoPaid} />
+      ) : null}
+    </View>
+  );
+}
+
+function CopyRow({ label, value, copy, accent }: { label: string; value: string; copy?: string; accent?: boolean }) {
+  const [done, setDone] = useState(false);
+  return (
+    <View style={{ backgroundColor: accent ? colors.apricotSoft : colors.bg, borderRadius: 14, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Txt variant="small">{label}</Txt>
+        <Txt selectable style={{ fontFamily: fonts.displayMedium, fontSize: 15, letterSpacing: 0.5 }}>{value}</Txt>
+      </View>
+      {copy ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`انسخ ${value}`}
+          onPress={async () => { await Clipboard.setStringAsync(copy); setDone(true); setTimeout(() => setDone(false), 1500); }}
+          style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line }}>
+          <Txt variant="small" style={{ color: colors.ink, fontFamily: fonts.bodyBold }}>{done ? 'اتنسخ ✓' : 'انسخ'}</Txt>
+        </Pressable>
       ) : null}
     </View>
   );

@@ -209,6 +209,27 @@ export async function addMember(input: { full_name: string; relation: Relation; 
   return data as Member;
 }
 
+/** Same rule as public.deposit_for: commission rounded up to 5 EGP, at least 10, never above the total. */
+const depositFor = (total: number, pct = 12) => Math.min(total, Math.max(10, Math.ceil((total * pct) / 100 / 5) * 5));
+
+/** What the customer pays online now (the rest is paid at the lab). */
+export async function getDeposit(labId: string, total: number): Promise<number> {
+  if (isDemo) return depositFor(total);
+  const { data, error } = await supabase!.rpc('booking_deposit', { p_lab: labId, p_total: total });
+  fail(error);
+  return Number(data ?? depositFor(total));
+}
+
+/** The customer says they transferred the deposit; the admin checks those first. */
+export async function claimPayment(id: string) {
+  if (isDemo) {
+    demoBookings = demoBookings.map((b) => (b.id === id ? { ...b, payment_claimed_at: new Date().toISOString() } : b));
+    return;
+  }
+  const { error } = await supabase!.rpc('claim_payment', { p_booking: id });
+  fail(error);
+}
+
 export async function createBooking(labId: string, memberId: string, testIds: string[], _method: PaymentMethod, visit: VisitChoice): Promise<Booking> {
   if (isDemo) {
     const { lab, items } = await getLabQuote(labId, testIds);
@@ -219,8 +240,10 @@ export async function createBooking(labId: string, memberId: string, testIds: st
       // Starts unpaid like the real flow; the voucher screen has a demo button to "receive" the money.
       status: 'pending_payment',
       total_egp: items.reduce((a, i) => a + i.price_egp, 0),
+      deposit_egp: depositFor(items.reduce((a, i) => a + i.price_egp, 0)),
+      payment_claimed_at: null,
       created_at: new Date().toISOString(),
-      hold_until: new Date(Date.now() + 15 * 60_000).toISOString(),
+      hold_until: new Date(Date.now() + 24 * 3_600_000).toISOString(),
       ...visit,
       my_stars: null,
       lab: { id: lab.id, name_ar: lab.name_ar, address_ar: lab.address_ar },
@@ -243,7 +266,7 @@ export async function createBooking(labId: string, memberId: string, testIds: st
 }
 
 const BOOKING_SELECT =
-  'id, code, status, total_egp, created_at, hold_until, visit_at, home_visit, home_address, review:lab_reviews(stars), lab:labs(id, name_ar, address_ar), member:family_members(id, full_name), items:booking_items(price_egp, result_hours, test:tests(name_ar, prep_ar))';
+  'id, code, status, total_egp, deposit_egp, payment_claimed_at, created_at, hold_until, visit_at, home_visit, home_address, review:lab_reviews(stars), lab:labs(id, name_ar, address_ar), member:family_members(id, full_name), items:booking_items(price_egp, result_hours, test:tests(name_ar, prep_ar))';
 
 function mapBooking({ review, ...r }: any): Booking {
   return {

@@ -139,11 +139,31 @@ export function Reception({ onChanged }: { onChanged: () => void }) {
               {voucher.tests.map((t) => <li key={t}>{t}</li>)}
             </ul>
           </div>
-          <div className="row between">
-            <span className="muted">مدفوع لفحصة</span>
-            <span className="num" style={{ fontSize: 20 }}>{egp(voucher.total_egp)}</span>
-          </div>
-          <div className="note ok" style={{ fontSize: 14 }}>متاخدش أي فلوس من العميل. المبلغ كله اتدفع لفحصة، وهيتحوّل للمعمل في التسوية.</div>
+          {voucher.deposit_egp != null ? (
+            <>
+              <div className="row between">
+                <span className="muted">الإجمالي</span>
+                <span className="num">{egp(voucher.total_egp)}</span>
+              </div>
+              <div className="row between">
+                <span className="muted">عربون اتدفع لفحصة</span>
+                <span className="num">− {egp(voucher.deposit_egp)}</span>
+              </div>
+              <div className="row between">
+                <strong>حصّل من العميل</strong>
+                <span className="num" style={{ fontSize: 24, fontWeight: 800 }}>{egp(voucher.total_egp - voucher.deposit_egp)}</span>
+              </div>
+              <div className="note ok" style={{ fontSize: 14 }}>العميل دفع عربون لفحصة، وده عمولتها. حصّل منه الباقي بس.</div>
+            </>
+          ) : (
+            <>
+              <div className="row between">
+                <span className="muted">مدفوع لفحصة</span>
+                <span className="num" style={{ fontSize: 20 }}>{egp(voucher.total_egp)}</span>
+              </div>
+              <div className="note ok" style={{ fontSize: 14 }}>متاخدش أي فلوس من العميل. المبلغ كله اتدفع لفحصة، وهيتحوّل للمعمل في التسوية.</div>
+            </>
+          )}
           {canCheckIn ? (
             <button className="btn dark" onClick={confirm} disabled={busy}>تأكيد الوصول</button>
           ) : (
