@@ -86,7 +86,7 @@ export default function AddMemberScreen() {
         <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: consent ? colors.mintText : colors.ink2, backgroundColor: consent ? colors.mintText : 'transparent', alignItems: 'center', justifyContent: 'center', marginTop: 2 }}>
           {consent ? <Txt style={{ color: '#fff', fontSize: 11.5, lineHeight: 14 }}>✓</Txt> : null}
         </View>
-        <Txt style={{ flex: 1 }}>موافق إن فحصة تحفظ نتايج التحاليل في ملف {first}، وأقدر أمسحها في أي وقت.</Txt>
+        <Txt style={{ flex: 1 }}>موافق إن لابي يحفظ نتايج التحاليل في ملف {first}، وأقدر أمسحها في أي وقت.</Txt>
       </Pressable>
 
       {error ? <ErrorNote message={error} /> : null}

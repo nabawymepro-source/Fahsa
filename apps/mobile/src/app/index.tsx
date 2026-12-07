@@ -56,7 +56,7 @@ export default function SearchScreen() {
         }>
         <Row style={{ justifyContent: 'space-between' }}>
           <View>
-            <Txt style={{ fontFamily: fonts.display, fontSize: 17.5, lineHeight: 24.5, color: colors.mint }}>فحصة</Txt>
+            <Txt style={{ fontFamily: fonts.display, fontSize: 17.5, lineHeight: 24.5, color: colors.mint }}>لابي</Txt>
             <Row gap={4}>
               <Svg width={12} height={12} viewBox="0 0 24 24" fill="none">
                 <Path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" stroke={colors.muted} strokeWidth={2.2} />
@@ -194,7 +194,7 @@ export default function SearchScreen() {
           })}
         </View>
         {isDemo ? <Txt variant="small">الأسعار هنا مجرد مثال توضيحي</Txt> : null}
-        <WhatsAppLink label="عندك سؤال؟ كلّمنا على واتساب" text="أهلًا فحصة، عندي سؤال:" />
+        <WhatsAppLink label="عندك سؤال؟ كلّمنا على واتساب" text="أهلًا لابي، عندي سؤال:" />
       </Screen>
       <BottomNav />
     </View>

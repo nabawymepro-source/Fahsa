@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "فحصة",
+    "name": "لابي",
     "slug": "fahsa",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "fahsa",
+    "scheme": "labby",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "app.fahsa"
+      "bundleIdentifier": "app.labby"
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +19,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "app.fahsa"
+      "package": "app.labby"
     },
     "web": {
       "output": "single",

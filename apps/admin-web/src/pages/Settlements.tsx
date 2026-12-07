@@ -49,7 +49,7 @@ export function Settlements() {
     const blob = new Blob(['﻿' + [head.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `fahsa-settlement-${from}_${to}.csv`;
+    a.download = `labby-settlement-${from}_${to}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   }
@@ -71,7 +71,7 @@ export function Settlements() {
       {rows && rows.length > 0 ? (
         <div className="table-wrap">
           <table>
-            <thead><tr><th>المعمل</th><th>زيارات</th><th>الإجمالي</th><th>عمولة فحصة</th><th>المستحق</th><th>اتحوّل</th><th><span className="visually-hidden">إجراء</span></th></tr></thead>
+            <thead><tr><th>المعمل</th><th>زيارات</th><th>الإجمالي</th><th>عمولة لابي</th><th>المستحق</th><th>اتحوّل</th><th><span className="visually-hidden">إجراء</span></th></tr></thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.lab_id}>

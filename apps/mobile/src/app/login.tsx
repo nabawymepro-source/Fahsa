@@ -51,7 +51,7 @@ export default function LoginScreen() {
     <Screen>
       <BackHeader />
       <View style={{ gap: 8 }}>
-        <Txt variant="title" style={{ fontSize: 26, lineHeight: 36.5 }}>أهلًا بيك في فحصة</Txt>
+        <Txt variant="title" style={{ fontSize: 26, lineHeight: 36.5 }}>أهلًا بيك في لابي</Txt>
         <Txt style={{ color: colors.ink2 }}>اكتب رقم موبايلك، وهنبعتلك كود. من غير باسورد.</Txt>
       </View>
 

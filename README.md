@@ -1,4 +1,4 @@
-# فحصة (Fahsa)
+# لابي (Labby)
 
 The final price for lab tests and scans, before you leave the house. Families compare the final price and result time across nearby labs, pay upfront, get a QR voucher, and results land in the family file.
 
@@ -66,7 +66,7 @@ npm run dev
 - **Payments:** match each InstaPay/wallet transfer against the booking code and amount, then confirm, and the voucher activates for the customer. Below that, cancelled bookings that need a refund.
 - **Labs:** add a lab, set the commission, turn it on or off, and open the areas.
 - **Staff:** link a staff email to their lab.
-- **Settlements:** what Fahsa owes each lab for completed visits in a period, with a CSV export.
+- **Settlements:** what Labby owes each lab for completed visits in a period, with a CSV export.
 
 **The first admin** is created by hand once:
 

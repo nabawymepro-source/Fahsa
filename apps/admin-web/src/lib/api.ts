@@ -45,12 +45,12 @@ let dLabs: Lab[] = [
   { id: 'lab-c', name_ar: 'مركز (ج) – مثال', kind: 'both', area_id: 'smouha', address_ar: '[العنوان]', phone: null, hours_ar: '٢٤ ساعة', home_visit: false, commission_pct: 10, active: false },
 ];
 let dBookings: AdminBooking[] = [
-  { id: 'b1', code: 'FH-1007', status: 'pending_payment', total_egp: 620, deposit_egp: 75, payment_claimed_at: t(2), created_at: t(6), hold_until: t(-9), paid_at: null, lab_name: 'معمل (أ) – مثال', member_name: 'أحمد محمود', phone: '+201012345678' },
-  { id: 'b2', code: 'FH-1006', status: 'pending_payment', total_egp: 240, deposit_egp: 30, created_at: t(35), hold_until: t(20), paid_at: null, lab_name: 'معمل (ب) – مثال', member_name: 'منى علي', phone: '+201112223344' },
-  { id: 'b3', code: 'FH-1005', status: 'cancelled', total_egp: 185, deposit_egp: 25, created_at: t(600), hold_until: t(585), paid_at: t(590), lab_name: 'معمل (ب) – مثال', member_name: 'سامي فؤاد', phone: '+201223334455' },
-  { id: 'b4', code: 'FH-1004', status: 'completed', total_egp: 450, deposit_egp: 55, created_at: t(3000), hold_until: t(2985), paid_at: t(2990), lab_name: 'معمل (أ) – مثال', member_name: 'سامية حسن', phone: '+201001112223' },
-  { id: 'b5', code: 'FH-1003', status: 'checked_in', total_egp: 210, deposit_egp: 30, created_at: t(400), hold_until: t(385), paid_at: t(390), lab_name: 'معمل (أ) – مثال', member_name: 'يوسف أحمد', phone: '+201001112223' },
-  { id: 'b6', code: 'FH-1002', status: 'paid', total_egp: 220, deposit_egp: 30, created_at: t(200), hold_until: t(185), paid_at: t(190), lab_name: 'معمل (ب) – مثال', member_name: 'هالة سعيد', phone: '+201556667788' },
+  { id: 'b1', code: 'LB-1007', status: 'pending_payment', total_egp: 620, deposit_egp: 75, payment_claimed_at: t(2), created_at: t(6), hold_until: t(-9), paid_at: null, lab_name: 'معمل (أ) – مثال', member_name: 'أحمد محمود', phone: '+201012345678' },
+  { id: 'b2', code: 'LB-1006', status: 'pending_payment', total_egp: 240, deposit_egp: 30, created_at: t(35), hold_until: t(20), paid_at: null, lab_name: 'معمل (ب) – مثال', member_name: 'منى علي', phone: '+201112223344' },
+  { id: 'b3', code: 'LB-1005', status: 'cancelled', total_egp: 185, deposit_egp: 25, created_at: t(600), hold_until: t(585), paid_at: t(590), lab_name: 'معمل (ب) – مثال', member_name: 'سامي فؤاد', phone: '+201223334455' },
+  { id: 'b4', code: 'LB-1004', status: 'completed', total_egp: 450, deposit_egp: 55, created_at: t(3000), hold_until: t(2985), paid_at: t(2990), lab_name: 'معمل (أ) – مثال', member_name: 'سامية حسن', phone: '+201001112223' },
+  { id: 'b5', code: 'LB-1003', status: 'checked_in', total_egp: 210, deposit_egp: 30, created_at: t(400), hold_until: t(385), paid_at: t(390), lab_name: 'معمل (أ) – مثال', member_name: 'يوسف أحمد', phone: '+201001112223' },
+  { id: 'b6', code: 'LB-1002', status: 'paid', total_egp: 220, deposit_egp: 30, created_at: t(200), hold_until: t(185), paid_at: t(190), lab_name: 'معمل (ب) – مثال', member_name: 'هالة سعيد', phone: '+201556667788' },
 ];
 let dStaff: Staff[] = [{ user_id: 'u1', email: 'reception@lab-a.example', lab_id: 'lab-a', lab_name: 'معمل (أ) – مثال' }];
 let demoIn = false;

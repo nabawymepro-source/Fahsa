@@ -236,7 +236,7 @@ export async function createBooking(labId: string, memberId: string, testIds: st
     const member = demoMembers.find((m) => m.id === memberId)!;
     const b: Booking = {
       id: `b-${demoSeq}`,
-      code: `FH-${demoSeq++}`,
+      code: `LB-${demoSeq++}`,
       // Starts unpaid like the real flow; the voucher screen has a demo button to "receive" the money.
       status: 'pending_payment',
       total_egp: items.reduce((a, i) => a + i.price_egp, 0),
@@ -332,7 +332,7 @@ export async function requestAccountDeletion() {
 
 // ───────────────────────── results & notifications ─────────────────────────
 let demoResults: ResultItem[] = [
-  { id: 'r-demo', created_at: new Date(Date.now() - 5 * 86_400_000).toISOString(), member_id: 'm-self', file_path: null, code: 'FH-0999', lab_name: 'معمل (أ) – مثال', tests: ['فيتامين د'] },
+  { id: 'r-demo', created_at: new Date(Date.now() - 5 * 86_400_000).toISOString(), member_id: 'm-self', file_path: null, code: 'LB-0999', lab_name: 'معمل (أ) – مثال', tests: ['فيتامين د'] },
 ];
 let demoNotifications: AppNotification[] = [
   { id: 'n-demo', kind: 'result_ready', title_ar: 'نتيجة أنا جاهزة', body_ar: 'افتح ملف العيلة عشان تشوفها أو تبعتها للدكتور.', booking_id: null, read_at: null, created_at: new Date().toISOString() },

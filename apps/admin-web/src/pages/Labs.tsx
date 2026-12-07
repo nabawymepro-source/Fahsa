@@ -75,7 +75,7 @@ export function Labs() {
           <Field label="العنوان"><input className="input" value={form.address_ar ?? ''} onChange={(e) => set('address_ar', e.target.value)} /></Field>
           <Field label="التليفون"><input className="input" dir="ltr" value={form.phone ?? ''} onChange={(e) => set('phone', e.target.value)} /></Field>
           <Field label="المواعيد"><input className="input" placeholder="٨ ص – ١٠ م" value={form.hours_ar ?? ''} onChange={(e) => set('hours_ar', e.target.value)} /></Field>
-          <Field label="عمولة فحصة ٪"><input className="input" inputMode="decimal" value={String(form.commission_pct)} onChange={(e) => set('commission_pct', Number(e.target.value.replace(/[^\d.]/g, '')) || 0)} /></Field>
+          <Field label="عمولة لابي ٪"><input className="input" inputMode="decimal" value={String(form.commission_pct)} onChange={(e) => set('commission_pct', Number(e.target.value.replace(/[^\d.]/g, '')) || 0)} /></Field>
           <label className="row" style={{ alignSelf: 'end', minHeight: 52 }}>
             <input type="checkbox" checked={form.home_visit} onChange={(e) => set('home_visit', e.target.checked)} style={{ width: 18, height: 18, accentColor: 'var(--mint-text)' }} />
             فيه زيارة منزلية

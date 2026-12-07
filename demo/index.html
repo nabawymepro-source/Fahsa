@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>فحصة – نسخة العرض</title>
+<title>لابي – نسخة العرض</title>
 <meta name="claude:search" content="A clickable demo of an Arabic lab-test booking app with sample data, in three tabs: the customer app for comparing test prices and booking, the lab dashboard for checking in vouchers and uploading results, and the admin dashboard for confirming payments. Looks like a phone app beside two web dashboards, in cream and burnt orange.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,7 +12,7 @@
 /* VOICE: calm, clinical-warm product demo for clients — the product speaks, the frame stays quiet.
    IDEA: a showroom stand: one bar to pick which screen to show, the live product fills the rest.
    PICTURE: the running app itself, in a phone-width frame on wide screens; dashboards full width.
-   COLOUR and TYPE: Fahsa brand — cream #F5F0E8, burnt orange #B5552B, warm ink #1F1A17; Almarai.
+   COLOUR and TYPE: Labby brand — cream #F5F0E8, burnt orange #B5552B, warm ink #1F1A17; Almarai.
    LAYOUT: thin top bar (brand, three tabs, one-line hint), stage below takes the whole screen. */
 :root{color-scheme:light;--bg:#F5F0E8;--ink:#1F1A17;--muted:#7A6F66;--brand:#B5552B;--card:#FFFDF9;--line:#E9E1D5;--dark:#1F1A17}
 *{box-sizing:border-box;min-width:0}
@@ -40,7 +40,7 @@ iframe{border:0;background:var(--bg);width:100%;height:100%;display:block}
 <header>
   <div class="brand">
     <div class="logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6" stroke="#fff" stroke-width="2.4"/><path d="m20 20-4.2-4.2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></div>
-    <div>فحصة<small>نسخة العرض · بيانات مثال</small></div>
+    <div>لابي<small>نسخة العرض · بيانات مثال</small></div>
   </div>
   <nav role="tablist" aria-label="اختار الجزء">
     <button role="tab" id="t-app" data-src="app/index.html" data-phone="1">تطبيق العيلات</button>
@@ -54,7 +54,7 @@ iframe{border:0;background:var(--bg);width:100%;height:100%;display:block}
 {
   const hints = {
     'app': 'اختار تحاليل ← قارن ← احجز. في الدخول اكتب <b>أي رقم</b> و<b>أي ٦ أرقام</b>، وبعد الحجز دوس «تجريبي: اعتبر الفلوس وصلت».',
-    'lab': 'ادخل بـ<b>أي إيميل وكلمة سر</b>. جرّب الكود <b>FH-1001</b> في الاستقبال، وارفع نتيجة من «الحجوزات».',
+    'lab': 'ادخل بـ<b>أي إيميل وكلمة سر</b>. جرّب الكود <b>LB-1001</b> في الاستقبال، وارفع نتيجة من «الحجوزات».',
     'admin': 'ادخل بـ<b>أي إيميل وكلمة سر</b>. أكّد تحويل من «المدفوعات»، وشوف التقييمات والتسويات.'
   };
   const stage = document.getElementById('stage');

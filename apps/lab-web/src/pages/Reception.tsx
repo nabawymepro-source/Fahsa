@@ -106,7 +106,7 @@ export function Reception({ onChanged }: { onChanged: () => void }) {
           className="input code-input"
           dir="ltr"
           autoComplete="off"
-          placeholder="FH-1001"
+          placeholder="LB-1001"
           value={code}
           onChange={(e) => setCode(e.target.value)}
         />
@@ -146,22 +146,22 @@ export function Reception({ onChanged }: { onChanged: () => void }) {
                 <span className="num">{egp(voucher.total_egp)}</span>
               </div>
               <div className="row between">
-                <span className="muted">عربون اتدفع لفحصة</span>
+                <span className="muted">عربون اتدفع أونلاين</span>
                 <span className="num">− {egp(voucher.deposit_egp)}</span>
               </div>
               <div className="row between">
                 <strong>حصّل من العميل</strong>
                 <span className="num" style={{ fontSize: 24, fontWeight: 800 }}>{egp(voucher.total_egp - voucher.deposit_egp)}</span>
               </div>
-              <div className="note ok" style={{ fontSize: 14 }}>العميل دفع عربون لفحصة، وده عمولتها. حصّل منه الباقي بس.</div>
+              <div className="note ok" style={{ fontSize: 14 }}>العميل دفع عربون أونلاين، وده عمولة لابي. حصّل منه الباقي بس.</div>
             </>
           ) : (
             <>
               <div className="row between">
-                <span className="muted">مدفوع لفحصة</span>
+                <span className="muted">مدفوع أونلاين</span>
                 <span className="num" style={{ fontSize: 20 }}>{egp(voucher.total_egp)}</span>
               </div>
-              <div className="note ok" style={{ fontSize: 14 }}>متاخدش أي فلوس من العميل. المبلغ كله اتدفع لفحصة، وهيتحوّل للمعمل في التسوية.</div>
+              <div className="note ok" style={{ fontSize: 14 }}>متاخدش أي فلوس من العميل. المبلغ كله اتدفع أونلاين، وهيتحوّل للمعمل في التسوية.</div>
             </>
           )}
           {canCheckIn ? (

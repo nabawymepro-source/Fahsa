@@ -1,4 +1,4 @@
-// Fahsa design tokens — «كريمي دافي» direction: warm cream surfaces, burnt-orange brand,
+// Labby design tokens — «كريمي دافي» direction: warm cream surfaces, burnt-orange brand,
 // green for good news, one modern Arabic typeface (Almarai), hairline borders + soft shadows.
 // Token names are kept from v1 so every screen picks up the new look.
 import { Platform, type ViewStyle } from 'react-native';

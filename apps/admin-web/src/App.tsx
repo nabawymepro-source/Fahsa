@@ -41,7 +41,7 @@ export default function App() {
     return (
       <main className="main" style={{ maxWidth: 520, margin: '10vh auto' }}>
         <h1>الحساب ده مش أدمن</h1>
-        <p className="muted">لوحة الأدمن لفريق فحصة بس.</p>
+        <p className="muted">لوحة الأدمن لفريق لابي بس.</p>
         <button className="btn ghost" onClick={out}>تسجيل خروج</button>
       </main>
     );
@@ -52,7 +52,7 @@ export default function App() {
       <nav className="side" aria-label="القايمة">
         <div className="brand">
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} width="32" height="32" alt="" />
-          <div>فحصة<small>لوحة الأدمن</small></div>
+          <div>لابي<small>لوحة الأدمن</small></div>
         </div>
         {PAGES.map((p) => (
           <button key={p.id} className="nav-btn" aria-current={page === p.id ? 'page' : undefined} onClick={() => setPage(p.id)}>
@@ -96,7 +96,7 @@ function Home({ stats, go }: { stats: Overview | null; go: (p: Page) => void }) 
           </div>
           <div className="stats">
             <div className="card"><div className="muted">قيمة الحجوزات اللي اتعملت الشهر ده</div><div className="big-num" style={{ fontSize: 30 }}>{egp(stats.monthGross)}</div></div>
-            <div className="card"><div className="muted">عمولة فحصة الشهر ده</div><div className="big-num" style={{ fontSize: 30, color: 'var(--mint-text)' }}>{egp(stats.monthCommission)}</div></div>
+            <div className="card"><div className="muted">عمولة لابي الشهر ده</div><div className="big-num" style={{ fontSize: 30, color: 'var(--mint-text)' }}>{egp(stats.monthCommission)}</div></div>
           </div>
           <div className="card" style={{ display: 'grid', gap: 8 }}>
             <h2 style={{ fontSize: 17 }}>هدف مرحلة التحقق</h2>
@@ -133,9 +133,9 @@ function Login({ onIn }: { onIn: () => void }) {
       <form className="card" onSubmit={submit} style={{ width: '100%', maxWidth: 420, display: 'grid', gap: 14, padding: 28 }}>
         <div className="brand" style={{ padding: 0 }}>
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} width="40" height="40" alt="" />
-          <div>فحصة<small style={{ color: 'var(--muted)' }}>لوحة الأدمن</small></div>
+          <div>لابي<small style={{ color: 'var(--muted)' }}>لوحة الأدمن</small></div>
         </div>
-        <h1 style={{ fontSize: 24 }}>دخول فريق فحصة</h1>
+        <h1 style={{ fontSize: 24 }}>دخول فريق لابي</h1>
         <label htmlFor="email">الإيميل</label>
         <input id="email" className="input" type="email" dir="ltr" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <label htmlFor="password">كلمة السر</label>

@@ -54,7 +54,7 @@ export type Booking = {
   code: string;
   status: BookingStatus;
   total_egp: number;
-  /** Paid online to book (Fahsa's fee); the rest is paid at the lab. Null on older full-prepay bookings. */
+  /** Paid online to book (Labby's fee); the rest is paid at the lab. Null on older full-prepay bookings. */
   deposit_egp: number | null;
   /** When the customer tapped «حوّلت». */
   payment_claimed_at: string | null;

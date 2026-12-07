@@ -72,7 +72,7 @@ export default function VoucherScreen() {
         <View style={{ backgroundColor: colors.card, borderRadius: 22, overflow: 'hidden' }}>
           <View style={{ backgroundColor: colors.mintSoft, padding: 16, gap: 8 }}>
             <Row style={{ justifyContent: 'space-between' }}>
-              <Txt style={{ fontFamily: fonts.display, fontSize: 15.5, color: colors.mintDeep }}>فحصة</Txt>
+              <Txt style={{ fontFamily: fonts.display, fontSize: 15.5, color: colors.mintDeep }}>لابي</Txt>
               <Txt variant="small" style={{ fontFamily: fonts.displayMedium, letterSpacing: 1 }}>{b.code}</Txt>
             </Row>
             <View>
@@ -139,7 +139,7 @@ export default function VoucherScreen() {
           {cancelling ? 'بيتلغى…' : 'إلغاء الحجز'}
         </Txt>
       ) : null}
-      {b ? <WhatsAppLink onDark label="محتاج مساعدة في الحجز ده؟ كلّمنا على واتساب" text={`أهلًا فحصة، عندي سؤال عن الحجز ${b.code}`} /> : null}
+      {b ? <WhatsAppLink onDark label="محتاج مساعدة في الحجز ده؟ كلّمنا على واتساب" text={`أهلًا لابي، عندي سؤال عن الحجز ${b.code}`} /> : null}
       <Row>
         <Button kind="dark" style={{ flex: 1, backgroundColor: colors.inkSurface }} label="حجوزاتي" onPress={() => router.replace('/bookings')} />
         <Button style={{ flex: 1 }} label="ملف العيلة" onPress={() => router.replace('/family')} />
@@ -158,7 +158,7 @@ function Field({ label, value, wide }: { label: string; value: string; wide?: bo
 }
 
 // Where customers send the money until a payment gateway is connected. Set in .env / eas.json.
-const INSTAPAY = process.env.EXPO_PUBLIC_INSTAPAY_ADDRESS; // e.g. fahsa@instapay
+const INSTAPAY = process.env.EXPO_PUBLIC_INSTAPAY_ADDRESS; // e.g. labby@instapay
 const WALLET = process.env.EXPO_PUBLIC_WALLET_NUMBER; // e.g. 01012345678 (Vodafone Cash)
 
 function PayInstructions({ code, amount, method, claimed, onClaim, onDemoPaid }: { code: string; amount: number; method?: PaymentMethod; claimed: boolean; onClaim: () => Promise<void>; onDemoPaid: () => void }) {

@@ -119,7 +119,7 @@ export default function FamilyScreen() {
             </Row>
           </View>
         ))}
-        {signedIn && results.length > 0 ? <Txt variant="small">فحصة مش بتشخّص. اعرض النتيجة على دكتورك.</Txt> : null}
+        {signedIn && results.length > 0 ? <Txt variant="small">لابي مش بيشخّص. اعرض النتيجة على دكتورك.</Txt> : null}
 
         {members?.filter((m) => m.relation !== 'self').length ? (
           <View style={{ gap: 4 }}>

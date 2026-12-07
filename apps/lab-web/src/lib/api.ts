@@ -42,11 +42,11 @@ const iso = (minsAgo: number) => new Date(now - minsAgo * 60_000).toISOString();
 /** n hours from now, on the hour. */
 const fut = (h: number) => { const d = new Date(Date.now() + h * 3_600_000); d.setMinutes(0, 0, 0); return d.toISOString(); };
 let demo: LabBooking[] = [
-  { id: 'd1', code: 'FH-1001', status: 'paid', total_egp: 620, deposit_egp: 75, paid_at: iso(40), checked_in_at: null, completed_at: null, member_name: 'أحمد محمود', tests: ['صورة دم كاملة', 'فيتامين د'], visit_at: fut(20), home_visit: true, home_address: '١٢ شارع فوزي معاذ، سموحة – الدور ٣' },
-  { id: 'd2', code: 'FH-1002', status: 'paid', total_egp: 240, deposit_egp: 30, paid_at: iso(90), checked_in_at: null, completed_at: null, member_name: 'منى علي', tests: ['سكر تراكمي'], visit_at: fut(26), home_visit: false, home_address: null },
-  { id: 'd3', code: 'FH-1003', status: 'checked_in', total_egp: 210, deposit_egp: 30, paid_at: iso(300), checked_in_at: iso(120), completed_at: null, member_name: 'يوسف أحمد', tests: ['غدة درقية TSH'], visit_at: null, home_visit: false, home_address: null },
-  { id: 'd4', code: 'FH-1004', status: 'completed', total_egp: 450, deposit_egp: 55, paid_at: iso(2000), checked_in_at: iso(1900), completed_at: iso(600), member_name: 'سامية حسن', tests: ['فيتامين د'], visit_at: null, home_visit: false, home_address: null },
-  { id: 'd5', code: 'FH-1005', status: 'pending_payment', total_egp: 180, deposit_egp: 25, created_at: iso(15), paid_at: null, checked_in_at: null, completed_at: null, member_name: 'كريم سعيد', tests: ['سكر صايم'], visit_at: null, home_visit: false, home_address: null },
+  { id: 'd1', code: 'LB-1001', status: 'paid', total_egp: 620, deposit_egp: 75, paid_at: iso(40), checked_in_at: null, completed_at: null, member_name: 'أحمد محمود', tests: ['صورة دم كاملة', 'فيتامين د'], visit_at: fut(20), home_visit: true, home_address: '١٢ شارع فوزي معاذ، سموحة – الدور ٣' },
+  { id: 'd2', code: 'LB-1002', status: 'paid', total_egp: 240, deposit_egp: 30, paid_at: iso(90), checked_in_at: null, completed_at: null, member_name: 'منى علي', tests: ['سكر تراكمي'], visit_at: fut(26), home_visit: false, home_address: null },
+  { id: 'd3', code: 'LB-1003', status: 'checked_in', total_egp: 210, deposit_egp: 30, paid_at: iso(300), checked_in_at: iso(120), completed_at: null, member_name: 'يوسف أحمد', tests: ['غدة درقية TSH'], visit_at: null, home_visit: false, home_address: null },
+  { id: 'd4', code: 'LB-1004', status: 'completed', total_egp: 450, deposit_egp: 55, paid_at: iso(2000), checked_in_at: iso(1900), completed_at: iso(600), member_name: 'سامية حسن', tests: ['فيتامين د'], visit_at: null, home_visit: false, home_address: null },
+  { id: 'd5', code: 'LB-1005', status: 'pending_payment', total_egp: 180, deposit_egp: 25, created_at: iso(15), paid_at: null, checked_in_at: null, completed_at: null, member_name: 'كريم سعيد', tests: ['سكر صايم'], visit_at: null, home_visit: false, home_address: null },
 ];
 let demoPrices: PriceRow[] = [
   { test_id: 't1', name_ar: 'صورة دم كاملة', code: 'CBC', kind: 'lab', price_egp: 170, result_hours: 6, active: true },

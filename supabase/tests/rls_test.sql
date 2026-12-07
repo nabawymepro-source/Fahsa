@@ -47,7 +47,7 @@ select pg_temp.check((select deposit_egp from a_booking) = 75, 'customer: deposi
 select pg_temp.check(public.booking_deposit('00000000-0000-0000-0000-00000000000a', 620) = 75, 'customer: deposit shown before booking matches');
 select pg_temp.check((select payment_claimed_at from public.claim_payment((select id from a_booking))) is not null, 'customer: can say they transferred');
 select pg_temp.check((select status::text from a_booking) = 'pending_payment', 'customer: new booking is pending_payment');
-select pg_temp.check((select code from a_booking) like 'FH-%', 'customer: booking gets an FH- code');
+select pg_temp.check((select code from a_booking) like 'LB-%', 'customer: booking gets an LB- code');
 select pg_temp.check((select count(*) from public.booking_items) = 2, 'customer: sees own 2 booking items');
 reset role;
 

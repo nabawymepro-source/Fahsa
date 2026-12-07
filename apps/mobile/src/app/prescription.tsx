@@ -8,7 +8,7 @@ import { colors } from '@/theme';
 // a person reads it and replies with prices (same as the manual validation phase).
 
 export default function PrescriptionScreen() {
-  const text = encodeURIComponent('أهلًا فحصة، دي صورة الروشتة. عايز أعرف الأسعار في سموحة وسيدي جابر.');
+  const text = encodeURIComponent('أهلًا لابي، دي صورة الروشتة. عايز أعرف الأسعار في سموحة وسيدي جابر.');
   return (
     <Screen>
       <BackHeader title="صوّر الروشتة" />

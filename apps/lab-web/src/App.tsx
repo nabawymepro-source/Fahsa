@@ -40,7 +40,7 @@ export default function App() {
     return (
       <main className="main" style={{ maxWidth: 520, margin: '10vh auto' }}>
         <h1>الحساب ده مش مربوط بمعمل</h1>
-        <p className="muted">كلّم فريق فحصة عشان يربطوا حسابك بالفرع بتاعك.</p>
+        <p className="muted">كلّم فريق لابي عشان يربطوا حسابك بالفرع بتاعك.</p>
         <button className="btn ghost" onClick={() => signOut().then(() => setState('out'))}>تسجيل خروج</button>
       </main>
     );
@@ -53,7 +53,7 @@ export default function App() {
       <nav className="side" aria-label="القايمة">
         <div className="brand">
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} width="32" height="32" alt="" />
-          <div>فحصة<small>{lab.name_ar}</small></div>
+          <div>لابي<small>{lab.name_ar}</small></div>
         </div>
         {PAGES.map((p) => (
           <button key={p.id} className="nav-btn" aria-current={page === p.id ? 'page' : undefined} onClick={() => setPage(p.id)}>
@@ -100,7 +100,7 @@ function Login({ onIn }: { onIn: () => void }) {
       <form className="card" onSubmit={submit} style={{ width: '100%', maxWidth: 420, display: 'grid', gap: 14, padding: 28 }}>
         <div className="brand" style={{ padding: 0 }}>
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} width="40" height="40" alt="" />
-          <div>فحصة<small style={{ color: 'var(--muted)' }}>لوحة المعمل</small></div>
+          <div>لابي<small style={{ color: 'var(--muted)' }}>لوحة المعمل</small></div>
         </div>
         <h1 style={{ fontSize: 24 }}>تسجيل دخول الموظفين</h1>
         <label htmlFor="email">الإيميل</label>
