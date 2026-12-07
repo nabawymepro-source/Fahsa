@@ -81,9 +81,16 @@ exception when others then
 end $$;
 reset role;
 
--- 5. Lab staff can't see the booking until it is paid.
+-- 5. Lab staff see an unpaid booking coming, but can't check it in until it is paid.
 select pg_temp.act_as('33333333-3333-3333-3333-333333333333');
-select pg_temp.check((select count(*) from public.bookings) = 0, 'lab: unpaid booking is hidden');
+select pg_temp.check((select count(*) from public.bookings) = 1, 'lab: sees the unpaid booking');
+do $$ begin
+  perform public.check_in_voucher((select code from public.bookings limit 1));
+  raise exception 'FAIL: lab checked in an unpaid booking';
+exception when others then
+  if sqlerrm like 'FAIL%' then raise; end if;
+  raise notice 'ok  lab: cannot check in an unpaid booking';
+end $$;
 do $$ begin
   perform public.confirm_payment((select id from public.bookings limit 1), 'instapay', 'x');
   raise exception 'FAIL: lab staff confirmed a payment';
