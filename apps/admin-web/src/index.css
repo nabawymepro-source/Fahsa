@@ -58,7 +58,7 @@ td.num, td[dir='ltr'] { white-space: nowrap; }
 .btn { height: 44px; padding: 0 20px; border-radius: 999px; border: 0; cursor: pointer; font-family: var(--display); font-weight: 700; font-size: 14px; background: var(--mint); color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn.dark { background: var(--ink); color: #fff; }
-.btn.ghost { background: var(--card); border: 1px solid var(--line); font-family: var(--body); font-weight: 600; }
+.btn.ghost { background: var(--card); color: var(--ink); border: 1px solid var(--line); font-family: var(--body); font-weight: 600; }
 .btn.sm { height: 36px; padding: 0 14px; font-size: 14px; }
 .input { height: 46px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); padding: 0 16px; width: 100%; font-size: 16px; }
 .input:focus { border-color: var(--mint); outline: none; box-shadow: 0 0 0 3px var(--mint-soft); }
