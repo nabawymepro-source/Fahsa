@@ -39,7 +39,7 @@ jobs:
           cat > site/index.html <<'HTML'
           <!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
           <title>لابي</title><body style="font-family:system-ui;background:#F5F0E8;color:#1F1A17;display:grid;place-items:center;min-height:100vh;margin:0">
-          <main style="text-align:center"><h1 style="color:#B5552B">لابي</h1>
+          <main style="text-align:center"><svg width="72" height="72" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="28" fill="#B5552B"/><rect x="38" y="24" width="18" height="72" rx="9" fill="#FFFDF9"/><circle cx="76" cy="85" r="11" fill="#FFFDF9"/></svg><h1 style="color:#B5552B">لابي</h1>
           <p><a href="app/" style="color:#B5552B;font-size:20px">تطبيق العيلات</a></p>
           <p><a href="lab/" style="color:#B5552B;font-size:20px">لوحة المعمل</a></p>
           <p><a href="admin/" style="color:#B5552B;font-size:20px">لوحة الأدمن</a></p></main></body></html>

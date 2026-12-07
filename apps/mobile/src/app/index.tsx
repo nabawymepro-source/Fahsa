@@ -9,6 +9,7 @@ import { NoticeBanner } from '@/components/notice';
 import { Button, ErrorNote, Footer, Row, Screen, Txt } from '@/components/ui';
 import { AREA_NAME, listPackages, listTests } from '@/lib/api';
 import { WhatsAppLink } from '@/components/whatsapp';
+import { Logo } from '@/components/logo';
 import { egp } from '@/lib/format';
 import { isDemo } from '@/lib/supabase';
 import type { Package, Test } from '@/lib/types';
@@ -56,7 +57,10 @@ export default function SearchScreen() {
         }>
         <Row style={{ justifyContent: 'space-between' }}>
           <View>
-            <Txt style={{ fontFamily: fonts.display, fontSize: 17.5, lineHeight: 24.5, color: colors.mint }}>لابي</Txt>
+            <Row gap={8}>
+              <Logo size={26} />
+              <Txt style={{ fontFamily: fonts.display, fontSize: 17.5, lineHeight: 24.5, color: colors.mint }}>لابي</Txt>
+            </Row>
             <Row gap={4}>
               <Svg width={12} height={12} viewBox="0 0 24 24" fill="none">
                 <Path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" stroke={colors.muted} strokeWidth={2.2} />

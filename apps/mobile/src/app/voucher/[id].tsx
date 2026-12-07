@@ -7,6 +7,7 @@ import QRCode from 'react-native-qrcode-svg';
 import { WhatsAppLink } from '@/components/whatsapp';
 
 import { BackHeader, Button, ErrorNote, Row, Screen, Txt } from '@/components/ui';
+import { Logo } from '@/components/logo';
 import { cancelBooking, claimPayment, demoCompleteVisit, demoConfirmPayment, getBooking, rateBooking } from '@/lib/api';
 import { egp, visitLabel } from '@/lib/format';
 import { isDemo } from '@/lib/supabase';
@@ -72,7 +73,10 @@ export default function VoucherScreen() {
         <View style={{ backgroundColor: colors.card, borderRadius: 22, overflow: 'hidden' }}>
           <View style={{ backgroundColor: colors.mintSoft, padding: 16, gap: 8 }}>
             <Row style={{ justifyContent: 'space-between' }}>
-              <Txt style={{ fontFamily: fonts.display, fontSize: 15.5, color: colors.mintDeep }}>لابي</Txt>
+              <Row gap={6}>
+                <Logo size={20} />
+                <Txt style={{ fontFamily: fonts.display, fontSize: 15.5, color: colors.mintDeep }}>لابي</Txt>
+              </Row>
               <Txt variant="small" style={{ fontFamily: fonts.displayMedium, letterSpacing: 1 }}>{b.code}</Txt>
             </Row>
             <View>

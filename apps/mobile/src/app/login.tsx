@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 
 import { BackHeader, Button, ErrorNote, Row, Screen, Txt } from '@/components/ui';
+import { Logo } from '@/components/logo';
 import { toE164, useSession } from '@/lib/session';
 import { isDemo } from '@/lib/supabase';
 import { colors, fonts } from '@/theme';
@@ -51,6 +52,7 @@ export default function LoginScreen() {
     <Screen>
       <BackHeader />
       <View style={{ gap: 8 }}>
+        <Logo size={56} />
         <Txt variant="title" style={{ fontSize: 26, lineHeight: 36.5 }}>أهلًا بيك في لابي</Txt>
         <Txt style={{ color: colors.ink2 }}>اكتب رقم موبايلك، وهنبعتلك كود. من غير باسورد.</Txt>
       </View>
