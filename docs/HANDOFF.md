@@ -35,7 +35,8 @@
 ## الـ APK من غير expo.dev (6 ديسمبر 2026)
 - **متعملش APK غير لما صاحب المشروع يطلب بنفسه.**
 - **رسايل الـ commit من غير أي ذكر لـ Claude**: من غير Co-Authored-By ولا Claude-Session.
-- ممكن نبني الـ APK جوه السيشن: Android SDK في `/opt/android-sdk` و JDK 17 (لو الكونتينر اتجدد لازم يتنزلوا تاني)، وبعدين `npx expo prebuild --platform android --no-install --clean` و `./gradlew assembleRelease` في `apps/mobile/android`. الـ host بتاع `repo.reactnative.dev` اتفتح في الـ environment.
+- ممكن نبني الـ APK جوه السيشن: Android SDK في `/opt/android-sdk` و JDK 17 (لو الكونتينر اتجدد لازم يتنزلوا تاني)، وبعدين `npx expo prebuild --platform android --no-install --clean` و `./gradlew assembleRelease` في `apps/mobile/android`. الـ hosts بتوع `repo.reactnative.dev` و `dl.google.com` اتفتحوا في الـ environment. حزم الـ SDK المطلوبة: `platforms;android-37.0` و `build-tools;37.0.0` و `ndk;27.1.12297006` و `cmake;3.22.1`.
+- Maven Central بيرد بـ 429 على Gradle من الـ IP المشترك بتاع السيشن. الحل: init script في `~/.gradle/init.d/central-mirror.gradle` بيحوّل `repo.maven.apache.org` للـ mirror الرسمي `maven-central.storage-download.googleapis.com/maven2`. لو Gradle حفظ الفشل في الكاش، شغّل مرة بـ `--refresh-dependencies`.
 - الـ prebuild بيغيّر scripts في `package.json`، فرجّعها قبل الـ commit. التوقيع حاليًا debug key، يعني ينفع للتجربة بس ومينفعش يترفع على Google Play.
 
 ## نسخة العرض للعملاء (6 ديسمبر 2026)
