@@ -7,26 +7,26 @@
 <meta name="claude:search" content="A clickable demo of an Arabic lab-test booking app with sample data, in three tabs: the customer app for comparing test prices and booking, the lab dashboard for checking in vouchers and uploading results, and the admin dashboard for confirming payments. Looks like a phone app beside two web dashboards, in cream and burnt orange.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm, clinical-warm product demo for clients — the product speaks, the frame stays quiet.
    IDEA: a showroom stand: one bar to pick which screen to show, the live product fills the rest.
    PICTURE: the running app itself, in a phone-width frame on wide screens; dashboards full width.
-   COLOUR and TYPE: Labby brand — cream #F5F0E8, burnt orange #B5552B, warm ink #1F1A17; Almarai.
+   COLOUR and TYPE: Labby brand — light grey #F5F5F7, orange #F0622D, ink #111113; Readex Pro.
    LAYOUT: thin top bar (brand, three tabs, one-line hint), stage below takes the whole screen. */
-:root{color-scheme:light;--bg:#F5F0E8;--ink:#1F1A17;--muted:#7A6F66;--brand:#B5552B;--card:#FFFDF9;--line:#E9E1D5;--dark:#1F1A17}
+:root{color-scheme:light;--bg:#F5F5F7;--ink:#111113;--muted:#6B6B75;--brand:#F0622D;--card:#FFFFFF;--line:#E9E9EE;--dark:#111113}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Almarai,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Readex Pro",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 header{display:flex;align-items:center;gap:14px;padding:10px max(3vw,12px);background:var(--dark);color:#fff;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;color:#E8A27F;margin-inline-end:auto}
-.brand small{display:block;font-weight:400;font-size:12px;color:#C9B8A8}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;color:#FF9B73;margin-inline-end:auto}
+.brand small{display:block;font-weight:400;font-size:12px;color:#C9C9D1}
 .logo{width:34px;height:34px;border-radius:10px;background:var(--brand);display:grid;place-items:center}
-nav{display:flex;gap:4px;background:#3A2F28;border-radius:999px;padding:4px;overflow-x:auto}
-nav button{font:inherit;font-weight:700;font-size:14px;border:0;border-radius:999px;padding:9px 16px;min-height:40px;background:transparent;color:#C9B8A8;cursor:pointer;white-space:nowrap}
+nav{display:flex;gap:4px;background:#26262B;border-radius:999px;padding:4px;overflow-x:auto}
+nav button{font:inherit;font-weight:700;font-size:14px;border:0;border-radius:999px;padding:9px 16px;min-height:40px;background:transparent;color:#C9C9D1;cursor:pointer;white-space:nowrap}
 nav button[aria-selected=true]{background:var(--card);color:var(--ink)}
-nav button:focus-visible{outline:2px solid #E8A27F;outline-offset:2px}
-.hint{flex-basis:100%;font-size:13px;color:#C9B8A8;margin:0}
+nav button:focus-visible{outline:2px solid #FF9B73;outline-offset:2px}
+.hint{flex-basis:100%;font-size:13px;color:#C9C9D1;margin:0}
 .hint b{color:#fff;font-weight:700}
 main{flex:1;display:flex;justify-content:center;align-items:stretch;padding:0;background:var(--line);min-height:0}
 .stage{flex:1;display:flex;justify-content:center;min-height:0}
