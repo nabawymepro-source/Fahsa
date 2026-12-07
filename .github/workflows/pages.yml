@@ -23,6 +23,7 @@ jobs:
       EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_ZN67z7Yu1bFt33Fp31OxMQ_hbPaUQ_m
       EXPO_PUBLIC_INSTAPAY_ADDRESS: '01092584737'
       EXPO_PUBLIC_WALLET_NUMBER: '01092584737'
+      EXPO_PUBLIC_WHATSAPP_NUMBER: '201038313056'
       EXPO_BASE_URL: /Fahsa/app
     steps:
       - uses: actions/checkout@v4

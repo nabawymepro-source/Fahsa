@@ -3,7 +3,7 @@
 # ready to publish as one static site under any sub-path (e.g. a Claude artifact).
 # Usage: bash demo/build.sh   (run from the repo root; needs apps/*/node_modules installed)
 set -euo pipefail
-export EXPO_PUBLIC_INSTAPAY_ADDRESS="${EXPO_PUBLIC_INSTAPAY_ADDRESS:-01092584737}" EXPO_PUBLIC_WALLET_NUMBER="${EXPO_PUBLIC_WALLET_NUMBER:-01092584737}"
+export EXPO_PUBLIC_INSTAPAY_ADDRESS="${EXPO_PUBLIC_INSTAPAY_ADDRESS:-01092584737}" EXPO_PUBLIC_WALLET_NUMBER="${EXPO_PUBLIC_WALLET_NUMBER:-01092584737}" EXPO_PUBLIC_WHATSAPP_NUMBER="${EXPO_PUBLIC_WHATSAPP_NUMBER:-201038313056}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/demo/dist"
 [ -e "$ROOT/apps/mobile/.env.production.local" ] && { echo "remove apps/mobile/.env.production.local first (it points the demo at real data)"; exit 1; }

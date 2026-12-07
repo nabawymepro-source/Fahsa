@@ -8,6 +8,18 @@ export type Test = {
   popular: boolean;
   /** cheapest active price in the area, for "من ١٥٠ ج" hints */
   from_egp?: number | null;
+  /** price per lab id, to work out a package's cheapest total */
+  by_lab?: Record<string, number>;
+};
+
+/** A ready-made bundle of tests booked in one tap. */
+export type Package = {
+  id: string;
+  name_ar: string;
+  desc_ar: string;
+  test_ids: string[];
+  /** cheapest total at one lab that does all of them, null when no lab does */
+  from_egp: number | null;
 };
 
 export type LabQuote = {

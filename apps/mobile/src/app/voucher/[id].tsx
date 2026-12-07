@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
+import { WhatsAppLink } from '@/components/whatsapp';
+
 import { BackHeader, Button, ErrorNote, Row, Screen, Txt } from '@/components/ui';
 import { cancelBooking, demoCompleteVisit, demoConfirmPayment, getBooking, rateBooking } from '@/lib/api';
 import { egp, visitLabel } from '@/lib/format';
@@ -120,6 +122,7 @@ export default function VoucherScreen() {
           {cancelling ? 'بيتلغى…' : 'إلغاء الحجز'}
         </Txt>
       ) : null}
+      {b ? <WhatsAppLink onDark label="محتاج مساعدة في الحجز ده؟ كلّمنا على واتساب" text={`أهلًا فحصة، عندي سؤال عن الحجز ${b.code}`} /> : null}
       <Row>
         <Button kind="dark" style={{ flex: 1, backgroundColor: colors.inkSurface }} label="حجوزاتي" onPress={() => router.replace('/bookings')} />
         <Button style={{ flex: 1 }} label="ملف العيلة" onPress={() => router.replace('/family')} />

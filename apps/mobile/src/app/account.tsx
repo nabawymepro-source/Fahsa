@@ -7,9 +7,9 @@ import { BackHeader, Card, ErrorNote, Screen, Txt } from '@/components/ui';
 import { requestAccountDeletion } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { isDemo } from '@/lib/supabase';
+import { WHATSAPP } from '@/components/whatsapp';
 import { colors, fonts } from '@/theme';
 
-const WHATSAPP = process.env.EXPO_PUBLIC_WHATSAPP_NUMBER;
 
 /** +201012345678 → 0101 234 5678 */
 function localPhone(e164: string | null) {

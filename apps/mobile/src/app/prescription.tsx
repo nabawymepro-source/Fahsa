@@ -1,11 +1,11 @@
 import { Linking, View } from 'react-native';
 
 import { BackHeader, Button, Screen, Txt } from '@/components/ui';
+import { WHATSAPP } from '@/components/whatsapp';
 import { colors } from '@/theme';
 
 // MVP: reading prescriptions automatically comes later. For now the photo goes to our WhatsApp,
 // a person reads it and replies with prices (same as the manual validation phase).
-const WHATSAPP = process.env.EXPO_PUBLIC_WHATSAPP_NUMBER; // e.g. 2010XXXXXXXX
 
 export default function PrescriptionScreen() {
   const text = encodeURIComponent('أهلًا فحصة، دي صورة الروشتة. عايز أعرف الأسعار في سموحة وسيدي جابر.');

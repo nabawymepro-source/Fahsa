@@ -1,7 +1,7 @@
 // Single data API for the app. With Supabase keys it talks to the real backend (RLS + RPCs in
 // supabase/migrations); without keys it runs on in-memory sample data so the UI can be previewed.
 import { isDemo, supabase } from './supabase';
-import type { AppNotification, Booking, LabItem, LabQuote, Member, PaymentMethod, Relation, ResultItem, Test, VisitChoice } from './types';
+import type { AppNotification, Booking, LabItem, LabQuote, Member, Package, PaymentMethod, Relation, ResultItem, Test, VisitChoice } from './types';
 
 export const AREA = 'smouha';
 export const AREA_NAME = 'سموحة وسيدي جابر';
@@ -60,17 +60,45 @@ export function friendlyError(message: string): string {
 export async function listTests(): Promise<Test[]> {
   if (isDemo) {
     return demoTests.map((t) => {
-      const ps = demoPrices.filter((p) => p.test === t.id).map((p) => p.price);
-      return { ...t, from_egp: ps.length ? Math.min(...ps) : null };
+      const rows = demoPrices.filter((p) => p.test === t.id);
+      const ps = rows.map((p) => p.price);
+      return { ...t, from_egp: ps.length ? Math.min(...ps) : null, by_lab: Object.fromEntries(rows.map((p) => [p.lab, p.price])) };
     });
   }
-  const { data, error } = await supabase!.from('tests').select('id, code, name_ar, name_en, kind, prep_ar, popular, lab_prices(price_egp)');
+  const { data, error } = await supabase!.from('tests').select('id, code, name_ar, name_en, kind, prep_ar, popular, lab_prices(lab_id, price_egp)');
   fail(error);
   return (data ?? []).map((t: any) => {
-    const ps: number[] = (t.lab_prices ?? []).map((p: any) => p.price_egp);
+    const rows: { lab_id: string; price_egp: number }[] = t.lab_prices ?? [];
+    const ps = rows.map((p) => p.price_egp);
     const { lab_prices, ...rest } = t;
-    return { ...rest, from_egp: ps.length ? Math.min(...ps) : null } as Test;
+    return { ...rest, from_egp: ps.length ? Math.min(...ps) : null, by_lab: Object.fromEntries(rows.map((p) => [p.lab_id, p.price_egp])) } as Test;
   });
+}
+
+const demoPackages = [
+  { id: 'checkup', name_ar: 'فحص شامل', desc_ar: 'اطمّن على صحتك العامة مرة في السنة', test_codes: ['CBC', 'HBA1C', 'TSH', 'VITD'] },
+  { id: 'elderly', name_ar: 'فحص كبار السن', desc_ar: 'متابعة دورية للوالدين', test_codes: ['CBC', 'HBA1C', 'VITD'] },
+  { id: 'fatigue', name_ar: 'فحص التعب والأنيميا', desc_ar: 'لو حاسس بإرهاق أو دوخة على طول', test_codes: ['CBC', 'VITD', 'TSH'] },
+];
+
+/** Packages with their tests resolved and the cheapest one-lab total. `tests` comes from listTests(). */
+export async function listPackages(tests: Test[]): Promise<Package[]> {
+  let rows: { id: string; name_ar: string; desc_ar: string; test_codes: string[] }[];
+  if (isDemo) rows = demoPackages;
+  else {
+    const { data, error } = await supabase!.from('packages').select('id, name_ar, desc_ar, test_codes').eq('active', true).order('sort');
+    fail(error);
+    rows = data ?? [];
+  }
+  const byCode = new Map(tests.map((t) => [t.code, t]));
+  return rows
+    .map((r) => {
+      const ts = r.test_codes.map((c) => byCode.get(c)).filter((t): t is Test => !!t);
+      const labs = ts.length ? Object.keys(ts[0].by_lab ?? {}).filter((lab) => ts.every((t) => t.by_lab?.[lab] != null)) : [];
+      const totals = labs.map((lab) => ts.reduce((a, t) => a + t.by_lab![lab], 0));
+      return { id: r.id, name_ar: r.name_ar, desc_ar: r.desc_ar, test_ids: ts.map((t) => t.id), from_egp: totals.length ? Math.min(...totals) : null };
+    })
+    .filter((p) => p.test_ids.length >= 2);
 }
 
 export async function compareLabs(testIds: string[]): Promise<LabQuote[]> {

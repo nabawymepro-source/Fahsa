@@ -1,26 +1,33 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { BottomNav } from '@/components/bottom-nav';
 import { NoticeBanner } from '@/components/notice';
 import { Button, ErrorNote, Footer, Row, Screen, Txt } from '@/components/ui';
-import { AREA_NAME, listTests } from '@/lib/api';
+import { AREA_NAME, listPackages, listTests } from '@/lib/api';
+import { WhatsAppLink } from '@/components/whatsapp';
 import { egp } from '@/lib/format';
 import { isDemo } from '@/lib/supabase';
-import type { Test } from '@/lib/types';
+import type { Package, Test } from '@/lib/types';
 import { colors, fonts, shadow } from '@/theme';
 
 export default function SearchScreen() {
   const [tests, setTests] = useState<Test[]>([]);
+  const [packages, setPackages] = useState<Package[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
 
   useEffect(() => {
-    listTests().then(setTests).catch((e) => setError(e.message));
+    listTests()
+      .then((ts) => {
+        setTests(ts);
+        return listPackages(ts).then(setPackages);
+      })
+      .catch((e) => setError(e.message));
   }, []);
 
   const matches = useMemo(() => {
@@ -123,6 +130,32 @@ export default function SearchScreen() {
           </LinearGradient>
         </Pressable>
 
+        {packages.length > 0 ? (
+          <>
+            <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
+              <Txt variant="heading" style={{ fontSize: 15 }}>باقات جاهزة</Txt>
+              <Txt variant="small">احجزها مرة واحدة</Txt>
+            </Row>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 2 }} style={{ marginHorizontal: -4 }}>
+              {packages.map((p) => (
+                <Pressable
+                  key={p.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${p.name_ar}، ${p.test_ids.length} تحاليل`}
+                  onPress={() => router.push({ pathname: '/compare', params: { tests: p.test_ids.join(',') } })}
+                  style={({ pressed }) => [{ width: 168, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 18, padding: 12, gap: 4, opacity: pressed ? 0.9 : 1 }]}>
+                  <Txt variant="bodyBold" numberOfLines={1}>{p.name_ar}</Txt>
+                  <Txt variant="small" numberOfLines={2} style={{ minHeight: 34 }}>{p.desc_ar}</Txt>
+                  <Row style={{ justifyContent: 'space-between', marginTop: 4 }}>
+                    <Txt variant="small" style={{ color: colors.ink2 }}>{p.test_ids.length} تحاليل</Txt>
+                    {p.from_egp ? <Txt style={{ fontFamily: fonts.display, fontSize: 13, lineHeight: 17.5, color: colors.mintText }}>من {egp(p.from_egp)}</Txt> : null}
+                  </Row>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </>
+        ) : null}
+
         <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
           <Txt variant="heading" style={{ fontSize: 15 }}>الأكتر طلبًا</Txt>
           <Txt variant="small">اختار واحد أو أكتر</Txt>
@@ -161,6 +194,7 @@ export default function SearchScreen() {
           })}
         </View>
         {isDemo ? <Txt variant="small">الأسعار هنا مجرد مثال توضيحي</Txt> : null}
+        <WhatsAppLink label="عندك سؤال؟ كلّمنا على واتساب" text="أهلًا فحصة، عندي سؤال:" />
       </Screen>
       <BottomNav />
     </View>
