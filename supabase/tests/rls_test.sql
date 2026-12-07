@@ -311,4 +311,48 @@ select pg_temp.act_as('33333333-3333-3333-3333-333333333333');
 select pg_temp.check((select count(*) from public.lab_reviews) = 1, 'lab A staff: reads reviews of its lab');
 reset role;
 
+-- 17. Usual prices, public reviews, prescriptions.
+update public.lab_prices set list_price_egp = price_egp + 100 where lab_id = '00000000-0000-0000-0000-00000000000a';
+do $$ begin
+  update public.lab_prices set list_price_egp = price_egp - 1 where lab_id = '00000000-0000-0000-0000-00000000000a';
+  raise exception 'FAIL: usual price below ours';
+exception when check_violation then raise notice 'ok  usual price can never be below the Labby price';
+end $$;
+select pg_temp.act_as(null);
+select pg_temp.check((select list_total_egp - total_egp from public.compare_labs(array(select id from public.tests where code in ('CBC','VITD')), 'smouha')
+  where lab_id = '00000000-0000-0000-0000-00000000000a') = 200, 'anon: compare returns the usual total (2 tests × 100 more)');
+select pg_temp.check((select first_name from public.lab_reviews_public('00000000-0000-0000-0000-00000000000a') limit 1) = 'أحمد'
+  and (select comment from public.lab_reviews_public('00000000-0000-0000-0000-00000000000a') limit 1) = 'ممتاز', 'anon: reads public reviews with the first name only');
+select pg_temp.check((select n from public.lab_rating_breakdown('00000000-0000-0000-0000-00000000000a') where stars = 5) = 1, 'anon: reads the stars breakdown');
+reset role;
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+insert into public.prescriptions (owner_id, file_path, note) values ('22222222-2222-2222-2222-222222222222', '22222222-2222-2222-2222-222222222222/rx.jpg', 'للوالدة');
+select pg_temp.check((select count(*) from public.prescriptions) = 1, 'customer B: sends a prescription and sees it');
+do $$ begin
+  insert into public.prescriptions (owner_id, file_path) values ('22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111/rx.jpg');
+  raise exception 'FAIL: prescription in someone else''s folder';
+exception when insufficient_privilege then raise notice 'ok  customer B: cannot point a prescription at another user''s folder';
+end $$;
+do $$ begin
+  insert into public.prescriptions (owner_id, file_path, status) values ('22222222-2222-2222-2222-222222222222', '22222222-2222-2222-2222-222222222222/b.jpg', 'replied');
+  raise exception 'FAIL: customer set a reply status';
+exception when insufficient_privilege then raise notice 'ok  customer B: cannot mark own prescription as replied';
+end $$;
+do $$ begin
+  perform public.admin_reply_prescription((select id from public.prescriptions limit 1), 'x', '{}');
+  raise exception 'FAIL: customer replied';
+exception when others then if sqlerrm not like '%admin_only%' then raise; end if; raise notice 'ok  customer B: cannot reply to prescriptions';
+end $$;
+reset role;
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
+select pg_temp.check((select count(*) from public.prescriptions) = 0, 'customer A: cannot see B''s prescription');
+reset role;
+select pg_temp.act_as('44444444-4444-4444-4444-444444444444');
+select public.admin_reply_prescription((select id from public.prescriptions limit 1), 'فيها تحليلين', array(select id from public.tests where code in ('CBC','VITD')));
+select pg_temp.check((select status from public.prescriptions limit 1) = 'replied' and (select cardinality(test_ids) from public.prescriptions limit 1) = 2, 'admin: replies with the tests');
+reset role;
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+select pg_temp.check((select count(*) from public.notifications where kind = 'prescription_replied') = 1, 'customer B: gets a notification for the reply');
+reset role;
+
 \echo ALL RLS TESTS PASSED
