@@ -115,3 +115,4 @@ ClickUp اتساب لأن حد الـ MCP بتاعه 100 طلب في اليوم.
   - لوحة الأدمن: https://nabawymepro-source.github.io/Fahsa/admin/ (الدخول بإيميل الأدمن)
 - الرفع بيتعمل لوحده من `.github/workflows/pages.yml` مع أي push على `main` يغيّر `apps/lab-web` أو `apps/admin-web`، وممكن تشغّله بإيدك (workflow_dispatch).
 - GitHub Pages متفعّل في إعدادات الـ repo (Source: GitHub Actions). على الحساب المجاني بيشتغل بس والـ repo عام (Public).
+- حسابات تجريبية للوحات (اتعملت 7 ديسمبر): `admin@fahsa.test` (أدمن)، و`lab1@fahsa.test` (معمل تجريبي أ)، و`lab2@fahsa.test` (معمل تجريبي ب). الباسوردات اتبعتت لصاحب المشروع في الشات، و**ممنوع تتكتب في الـ repo** لأنه عام. **امسح الحسابات دي مع المعامل التجريبية.**
