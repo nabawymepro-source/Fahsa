@@ -1,0 +1,45 @@
+# Publishes the lab and admin dashboards (real data) to GitHub Pages:
+#   https://nabawymepro-source.github.io/Fahsa/lab/  and  /admin/
+# One-time setup: repo Settings › Pages › Source: "GitHub Actions".
+name: Dashboards on GitHub Pages
+on:
+  push:
+    branches: [main]
+    paths: ['apps/lab-web/**', 'apps/admin-web/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # Public values (the publishable key is meant for browsers; data is protected by RLS).
+      VITE_SUPABASE_URL: https://pgdsbqkxkvswxbiptnil.supabase.co
+      VITE_SUPABASE_ANON_KEY: sb_publishable_ZN67z7Yu1bFt33Fp31OxMQ_hbPaUQ_m
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          for a in lab admin; do
+            (cd apps/$a-web && npm ci && npx vite build --base ./ --outDir ../../site/$a --emptyOutDir)
+          done
+          cat > site/index.html <<'HTML'
+          <!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+          <title>فحصة</title><body style="font-family:system-ui;background:#F5F0E8;color:#1F1A17;display:grid;place-items:center;min-height:100vh;margin:0">
+          <main style="text-align:center"><h1 style="color:#B5552B">فحصة</h1>
+          <p><a href="lab/" style="color:#B5552B;font-size:20px">لوحة المعمل</a></p>
+          <p><a href="admin/" style="color:#B5552B;font-size:20px">لوحة الأدمن</a></p></main></body></html>
+          HTML
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4
