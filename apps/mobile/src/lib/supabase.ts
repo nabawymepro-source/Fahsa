@@ -16,5 +16,7 @@ export const supabase: SupabaseClient | null = isDemo
         autoRefreshToken: true,
         persistSession: true,
         detectSessionInUrl: false,
+        // Own key: on the web the app shares an origin with the lab and admin dashboards.
+        storageKey: 'fahsa-app-auth',
       },
     });

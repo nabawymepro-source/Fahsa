@@ -5,7 +5,8 @@ import { createClient } from '@supabase/supabase-js';
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 export const isDemo = !url || !key;
-export const supabase = isDemo ? null : createClient(url!, key!);
+// Own storage key: the app and both dashboards share one web origin, so each keeps its own sign-in.
+export const supabase = isDemo ? null : createClient(url!, key!, { auth: { storageKey: 'fahsa-admin-auth' } });
 
 export type Status = 'pending_payment' | 'paid' | 'checked_in' | 'completed' | 'cancelled' | 'refunded';
 export type Method = 'instapay' | 'wallet' | 'card';

@@ -5,7 +5,8 @@ import { createClient } from '@supabase/supabase-js';
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 export const isDemo = !url || !key;
-export const supabase = isDemo ? null : createClient(url!, key!);
+// Own storage key: the app and both dashboards share one web origin, so each keeps its own sign-in.
+export const supabase = isDemo ? null : createClient(url!, key!, { auth: { storageKey: 'fahsa-lab-auth' } });
 
 export type Status = 'pending_payment' | 'paid' | 'checked_in' | 'completed' | 'cancelled' | 'refunded';
 export const STATUS_AR: Record<Status, string> = {
@@ -19,7 +20,7 @@ export const STATUS_AR: Record<Status, string> = {
 
 export type Lab = { id: string; name_ar: string };
 export type Voucher = { booking_id: string; code: string; status: Status; total_egp: number; member_name: string; birth_date: string | null; tests: string[]; paid_at: string | null };
-export type LabBooking = { id: string; code: string; status: Status; total_egp: number; paid_at: string | null; checked_in_at: string | null; completed_at: string | null; member_name: string; tests: string[]; visit_at: string | null; home_visit: boolean; home_address: string | null; contact_phone?: string | null };
+export type LabBooking = { id: string; code: string; status: Status; total_egp: number; created_at?: string; paid_at: string | null; checked_in_at: string | null; completed_at: string | null; member_name: string; tests: string[]; visit_at: string | null; home_visit: boolean; home_address: string | null; contact_phone?: string | null };
 export type PriceRow = { test_id: string; name_ar: string; code: string; kind: 'lab' | 'radiology'; price_egp: number; result_hours: number; active: boolean };
 
 function friendly(msg: string): string {
@@ -45,6 +46,7 @@ let demo: LabBooking[] = [
   { id: 'd2', code: 'FH-1002', status: 'paid', total_egp: 240, paid_at: iso(90), checked_in_at: null, completed_at: null, member_name: 'منى علي', tests: ['سكر تراكمي'], visit_at: fut(26), home_visit: false, home_address: null },
   { id: 'd3', code: 'FH-1003', status: 'checked_in', total_egp: 210, paid_at: iso(300), checked_in_at: iso(120), completed_at: null, member_name: 'يوسف أحمد', tests: ['غدة درقية TSH'], visit_at: null, home_visit: false, home_address: null },
   { id: 'd4', code: 'FH-1004', status: 'completed', total_egp: 450, paid_at: iso(2000), checked_in_at: iso(1900), completed_at: iso(600), member_name: 'سامية حسن', tests: ['فيتامين د'], visit_at: null, home_visit: false, home_address: null },
+  { id: 'd5', code: 'FH-1005', status: 'pending_payment', total_egp: 180, created_at: iso(15), paid_at: null, checked_in_at: null, completed_at: null, member_name: 'كريم سعيد', tests: ['سكر صايم'], visit_at: null, home_visit: false, home_address: null },
 ];
 let demoPrices: PriceRow[] = [
   { test_id: 't1', name_ar: 'صورة دم كاملة', code: 'CBC', kind: 'lab', price_egp: 170, result_hours: 6, active: true },
@@ -112,9 +114,9 @@ export async function listBookings(labId: string): Promise<LabBooking[]> {
   if (isDemo) return demo;
   const { data, error } = await supabase!
     .from('bookings')
-    .select('id, code, status, total_egp, paid_at, checked_in_at, completed_at, visit_at, home_visit, home_address, contact_phone, member:family_members(full_name), items:booking_items(test:tests(name_ar))')
+    .select('id, code, status, total_egp, created_at, paid_at, checked_in_at, completed_at, visit_at, home_visit, home_address, contact_phone, member:family_members(full_name), items:booking_items(test:tests(name_ar))')
     .eq('lab_id', labId)
-    .order('paid_at', { ascending: false })
+    .order('created_at', { ascending: false })
     .limit(200);
   fail(error);
   return (data ?? []).map((r: any) => ({

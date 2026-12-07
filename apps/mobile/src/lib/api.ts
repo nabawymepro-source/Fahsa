@@ -135,9 +135,15 @@ export async function getLabQuote(labId: string, testIds: string[]) {
   return { lab: lab as (typeof demoLabs)[number], items };
 }
 
+/** The signed-in user's id. Lists filter on it so staff accounts never see a lab's or everyone's rows here. */
+async function myId(): Promise<string> {
+  const { data } = await supabase!.auth.getSession();
+  return data.session?.user.id ?? '00000000-0000-0000-0000-000000000000';
+}
+
 export async function listMembers(): Promise<Member[]> {
   if (isDemo) return demoMembers;
-  const { data, error } = await supabase!.from('family_members').select('id, full_name, relation, birth_date, sex').order('created_at');
+  const { data, error } = await supabase!.from('family_members').select('id, full_name, relation, birth_date, sex').eq('owner_id', await myId()).order('created_at');
   fail(error);
   return (data ?? []) as Member[];
 }
@@ -232,7 +238,7 @@ export async function getBooking(id: string): Promise<Booking> {
 
 export async function listBookings(): Promise<Booking[]> {
   if (isDemo) return demoBookings;
-  const { data, error } = await supabase!.from('bookings').select(BOOKING_SELECT).order('created_at', { ascending: false });
+  const { data, error } = await supabase!.from('bookings').select(BOOKING_SELECT).eq('customer_id', await myId()).order('created_at', { ascending: false });
   fail(error);
   return (data ?? []).map(mapBooking);
 }
@@ -285,7 +291,8 @@ export async function listResults(): Promise<ResultItem[]> {
   if (isDemo) return demoResults;
   const { data, error } = await supabase!
     .from('results')
-    .select('id, created_at, member_id, file_path, booking:bookings(code, lab:labs(name_ar), items:booking_items(test:tests(name_ar)))')
+    .select('id, created_at, member_id, file_path, booking:bookings!inner(code, customer_id, lab:labs(name_ar), items:booking_items(test:tests(name_ar)))')
+    .eq('booking.customer_id', await myId())
     .order('created_at', { ascending: false });
   fail(error);
   return (data ?? []).map((r: any) => ({

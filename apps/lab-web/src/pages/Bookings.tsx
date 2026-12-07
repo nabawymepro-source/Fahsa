@@ -7,6 +7,7 @@ const FILTERS: { id: Status; label: string }[] = [
   { id: 'checked_in', label: 'مستنيين النتيجة' },
   { id: 'paid', label: 'مدفوع ولسه ماجاش' },
   { id: 'completed', label: 'خلصت' },
+  { id: 'pending_payment', label: 'مستني الدفع' },
 ];
 
 export function Bookings({ labId, bookings, onChanged }: { labId: string; bookings: LabBooking[]; onChanged: () => void }) {
@@ -45,7 +46,7 @@ export function Bookings({ labId, bookings, onChanged }: { labId: string; bookin
     <>
       <header>
         <h1>الحجوزات</h1>
-        <p className="muted">الحجوزات المدفوعة بس هي اللي بتظهر هنا.</p>
+        <p className="muted">«مستني الدفع» يعني العميل حجز ولسه محوّلش. متعملش الفحص غير لما يبقى مدفوع.</p>
       </header>
 
       <div className="stats">
@@ -78,7 +79,7 @@ export function Bookings({ labId, bookings, onChanged }: { labId: string; bookin
                 <th>الفحوصات</th>
                 <th>الميعاد</th>
                 <th>المبلغ</th>
-                <th>{filter === 'paid' ? 'اتدفع' : filter === 'checked_in' ? 'وصل' : 'خلصت'}</th>
+                <th>{filter === 'pending_payment' ? 'اتحجز' : filter === 'paid' ? 'اتدفع' : filter === 'checked_in' ? 'وصل' : 'خلصت'}</th>
                 <th><span className="visually-hidden">إجراء</span></th>
               </tr>
             </thead>
@@ -97,7 +98,7 @@ export function Bookings({ labId, bookings, onChanged }: { labId: string; bookin
                     {b.home_visit && b.home_address ? <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{b.home_address}</div> : null}
                   </td>
                   <td className="num">{egp(b.total_egp)}</td>
-                  <td className="muted">{ago(filter === 'paid' ? b.paid_at : filter === 'checked_in' ? b.checked_in_at : b.completed_at)}</td>
+                  <td className="muted">{ago(filter === 'pending_payment' ? (b.created_at ?? null) : filter === 'paid' ? b.paid_at : filter === 'checked_in' ? b.checked_in_at : b.completed_at)}</td>
                   <td>
                     {b.status === 'checked_in' ? (
                       <button className="btn sm" onClick={() => pick(b)} disabled={busyId === b.id}>{busyId === b.id ? 'بيترفع…' : 'ارفع النتيجة'}</button>
