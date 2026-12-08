@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import { BottomNav } from '@/components/bottom-nav';
@@ -59,174 +59,191 @@ export default function HomeScreen() {
   const popular = tests.filter((t) => t.popular);
   const next = checkups.find((c) => daysUntil(c.next_due_on) <= 30);
 
+  const searching = q.trim().length > 0;
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Screen footer={<CartBar tests={tests} />}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Row gap={10}>
-            <Logo size={36} />
-            <Row gap={5} style={{ backgroundColor: colors.card, borderRadius: 999, paddingHorizontal: 12, height: 36 }}>
-              <Icon name="pin" size={14} color={colors.mint} strokeWidth={2.2} />
-              <Txt style={{ fontSize: 11.5, fontFamily: fonts.bodyMedium }}>{AREA_NAME}</Txt>
-            </Row>
-          </Row>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="حسابي"
-            onPress={() => router.push('/account')}
-            style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="user" size={19} color="#fff" strokeWidth={1.8} />
-          </Pressable>
-        </Row>
-
-        <NoticeBanner />
-
-        <View style={{ gap: 2 }}>
-          <Txt variant="small" style={{ fontSize: 12 }}>أهلًا بيك في لابي{isDemo ? ' · بيانات مثال' : ''}</Txt>
-          <Txt style={{ fontFamily: fonts.display, fontSize: 23, lineHeight: 34 }}>{'تحاليلك وأشعتك،\nبسعر أقل وواضح.'}</Txt>
-        </View>
-
-        <Row gap={8}>
-          <View style={[{ flex: 1, height: 50, borderRadius: 999, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 8 }, shadow(1)]}>
-            <Icon name="search" size={18} color={colors.muted} />
-            <TextInput
-              maxFontSizeMultiplier={1.15}
-              accessibilityLabel="دوّر على تحليل أو أشعة"
-              placeholder="دوّر على تحليل أو أشعة"
-              placeholderTextColor={colors.muted}
-              value={q}
-              onChangeText={setQ}
-              style={{ flex: 1, fontFamily: fonts.body, fontSize: 12.5, color: colors.ink, textAlign: 'right' }}
-            />
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="صوّر الروشتة"
-            onPress={() => router.push('/prescription')}
-            style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="camera" size={20} color="#fff" strokeWidth={1.8} />
-          </Pressable>
-        </Row>
-
-        {error ? <ErrorNote message={error} /> : null}
-
-        {q.trim() ? (
-          matches.length > 0 ? (
-            <View style={{ gap: 8 }}>
-              {matches.map((t) => (
-                <TestRow key={t.id} t={t} picked={picked.includes(t.id)} onToggle={() => cart.toggle(t.id)} />
-              ))}
-            </View>
-          ) : (
-            <Txt variant="small">ملقيناش «{q}». جرّب اسم تاني، أو صوّر الروشتة وإحنا ندوّر لك.</Txt>
-          )
-        ) : null}
-
-        <View style={{ flexDirection: 'row', gap: 10, height: 224 }}>
-          <ServiceTile big icon="flask" title="تحاليل" sub="قارن أسعار المعامل واحجز في دقيقة" onPress={() => router.push({ pathname: '/tests', params: { tab: 'lab' } })} />
-          <View style={{ flex: 1, gap: 10 }}>
-            <ServiceTile icon="scan" title="أشعة" sub="سونار، رنين، مقطعية" tint onPress={() => router.push({ pathname: '/tests', params: { tab: 'radiology' } })} />
-            <ServiceTile icon="box" title="باقات" sub="تحاليل مجمّعة بخصم" onPress={() => router.push({ pathname: '/tests', params: { tab: 'packages' } })} />
-          </View>
-        </View>
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/prescription')}
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingHorizontal: 14, backgroundColor: colors.card, borderRadius: 22, opacity: pressed ? 0.9 : 1 })}>
-          <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: colors.mintSoft, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="doc" size={20} color={colors.mint} strokeWidth={1.8} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Txt variant="bodyBold">عندك روشتة؟</Txt>
-            <Txt variant="small">صوّرها، وإحنا نقولك التحاليل اللي فيها وفين أرخص.</Txt>
-          </View>
-          <Icon name="chevron" size={18} color={colors.muted} />
-        </Pressable>
-
-        {next ? (
-          <CheckupCard c={next} test={tests.find((t) => t.id === next.test_id)} />
-        ) : (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/family')}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, backgroundColor: colors.ink, borderRadius: 24, opacity: pressed ? 0.92 : 1 })}>
-            <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: colors.inkSurface, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="bell" size={20} color={colors.mintGlow} strokeWidth={1.8} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Txt variant="bodyBold" style={{ color: '#fff' }}>تابع تحاليل العيلة الدورية</Txt>
-              <Txt variant="small" style={{ color: colors.onInkMuted }}>سكر، كلى، فيتامين د… ونفكّرك قبل المعاد بأسبوع.</Txt>
-            </View>
-            <Icon name="chevron" size={18} color={colors.onInkMuted} />
-          </Pressable>
-        )}
-
-        {packages.length > 0 ? (
-          <>
-            <Row style={{ justifyContent: 'space-between', marginTop: 4 }}>
-              <Txt variant="heading">باقات بتوفّر أكتر</Txt>
-              <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/tests', params: { tab: 'packages' } })} hitSlop={10}>
-                <Txt variant="small" style={{ color: colors.mintText, fontFamily: fonts.bodyMedium }}>الكل</Txt>
+        <View style={{ gap: 26 }}>
+          {/* Top: who we are, where, and the search box. */}
+          <View style={{ gap: 16 }}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Row gap={10}>
+                <Logo size={36} />
+                <Row gap={5} style={{ backgroundColor: colors.card, borderRadius: 999, paddingHorizontal: 12, height: 36 }}>
+                  <Icon name="pin" size={14} color={colors.mint} strokeWidth={2.2} />
+                  <Txt style={{ fontSize: 11.5, fontFamily: fonts.bodyMedium }}>{AREA_NAME}</Txt>
+                </Row>
+              </Row>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="حسابي"
+                onPress={() => router.push('/account')}
+                style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="user" size={19} color={colors.ink} strokeWidth={1.8} />
               </Pressable>
             </Row>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 20 }} style={{ marginHorizontal: -20 }}>
-              {packages.map((p) => (
-                <PackageCard key={p.id} p={p} />
-              ))}
-            </ScrollView>
-          </>
-        ) : null}
 
-        <Txt variant="heading" style={{ marginTop: 4 }}>الأكتر طلبًا</Txt>
-        <View style={{ gap: 8 }}>
-          {popular.map((t) => (
-            <TestRow key={t.id} t={t} picked={picked.includes(t.id)} onToggle={() => cart.toggle(t.id)} />
-          ))}
+            <NoticeBanner />
+
+            <View style={{ gap: 2 }}>
+              <Txt variant="small" style={{ fontSize: 12 }}>أهلًا بيك في لابي</Txt>
+              <Txt style={{ fontFamily: fonts.display, fontSize: 22, lineHeight: 32 }}>{'تحاليلك وأشعتك،\nبسعر أقل وواضح.'}</Txt>
+            </View>
+
+            <View style={[{ height: 50, borderRadius: 999, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 8 }, shadow(1)]}>
+              <Icon name="search" size={18} color={colors.muted} />
+              <TextInput
+                maxFontSizeMultiplier={1.15}
+                accessibilityLabel="دوّر على تحليل أو أشعة"
+                placeholder="دوّر على تحليل أو أشعة"
+                placeholderTextColor={colors.muted}
+                value={q}
+                onChangeText={setQ}
+                style={{ flex: 1, fontFamily: fonts.body, fontSize: 12.5, color: colors.ink, textAlign: 'right' }}
+              />
+              {searching ? (
+                <Pressable accessibilityRole="button" accessibilityLabel="امسح البحث" onPress={() => setQ('')} hitSlop={10}>
+                  <Icon name="close" size={16} color={colors.muted} />
+                </Pressable>
+              ) : null}
+            </View>
+          </View>
+
+          {error ? <ErrorNote message={error} /> : null}
+
+          {searching ? (
+            // While searching, show the results only, so nothing else competes with them.
+            <Section title={matches.length > 0 ? `النتايج (${arNum(matches.length)})` : 'النتايج'}>
+              {matches.length > 0 ? (
+                matches.map((t) => <TestRow key={t.id} t={t} picked={picked.includes(t.id)} onToggle={() => cart.toggle(t.id)} />)
+              ) : (
+                <Txt variant="small">ملقيناش «{q}». جرّب اسم تاني، أو صوّر الروشتة وإحنا ندوّر لك.</Txt>
+              )}
+            </Section>
+          ) : (
+            <>
+              <Section title="عايز تحجز إيه؟">
+                <Row gap={10} style={{ alignItems: 'stretch' }}>
+                  <ServiceTile icon="flask" title="تحاليل" sub="دم، سكر، هرمونات" onPress={() => router.push({ pathname: '/tests', params: { tab: 'lab' } })} />
+                  <ServiceTile icon="scan" title="أشعة" sub="سونار، رنين، مقطعية" onPress={() => router.push({ pathname: '/tests', params: { tab: 'radiology' } })} />
+                  <ServiceTile icon="box" title="باقات" sub="تحاليل مجمّعة بخصم" onPress={() => router.push({ pathname: '/tests', params: { tab: 'packages' } })} />
+                </Row>
+                <PrescriptionCard />
+              </Section>
+
+              <Section title="متابعة العيلة" more={next ? () => router.push('/family') : undefined}>
+                {next ? (
+                  <CheckupCard c={next} test={tests.find((t) => t.id === next.test_id)} />
+                ) : (
+                  <LinkCard icon="bell" title="تابع تحاليل العيلة الدورية" sub="سكر، كلى، فيتامين د… ونفكّرك قبل المعاد بأسبوع." onPress={() => router.push('/family')} />
+                )}
+              </Section>
+
+              {packages.length > 0 ? (
+                <Section title="باقات بتوفّر أكتر" more={() => router.push({ pathname: '/tests', params: { tab: 'packages' } })}>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 20 }} style={{ marginHorizontal: -20 }}>
+                    {packages.map((p) => (
+                      <PackageCard key={p.id} p={p} />
+                    ))}
+                  </ScrollView>
+                </Section>
+              ) : null}
+
+              {popular.length > 0 ? (
+                <Section title="الأكتر طلبًا" more={() => router.push('/tests')}>
+                  {popular.map((t) => (
+                    <TestRow key={t.id} t={t} picked={picked.includes(t.id)} onToggle={() => cart.toggle(t.id)} />
+                  ))}
+                </Section>
+              ) : null}
+
+              <View style={{ gap: 4, alignItems: 'center' }}>
+                {isDemo ? <Txt variant="small" style={{ textAlign: 'center' }}>الأسعار هنا مجرد مثال توضيحي</Txt> : null}
+                <WhatsAppLink label="عندك سؤال؟ كلّمنا على واتساب" text="أهلًا لابي، عندي سؤال:" />
+              </View>
+            </>
+          )}
         </View>
-        {isDemo ? <Txt variant="small">الأسعار هنا مجرد مثال توضيحي</Txt> : null}
-        <WhatsAppLink label="عندك سؤال؟ كلّمنا على واتساب" text="أهلًا لابي، عندي سؤال:" />
       </Screen>
       <BottomNav />
     </View>
   );
 }
 
-function ServiceTile({ icon, title, sub, onPress, big, tint }: { icon: IconName; title: string; sub: string; onPress: () => void; big?: boolean; tint?: boolean }) {
-  const dark = !!big;
+/** A titled block of the home screen; «الكل» on the other side when there's a full list to open. */
+function Section({ title, more, children }: { title: string; more?: () => void; children: ReactNode }) {
+  return (
+    <View style={{ gap: 10 }}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Txt variant="heading">{title}</Txt>
+        {more ? (
+          <Pressable accessibilityRole="link" accessibilityLabel={`${title}: الكل`} onPress={more} hitSlop={10}>
+            <Txt variant="small" style={{ color: colors.mintText, fontFamily: fonts.bodyMedium }}>الكل</Txt>
+          </Pressable>
+        ) : null}
+      </Row>
+      {children}
+    </View>
+  );
+}
+
+/** One of the three equal shortcuts (tests, scans, packages). */
+function ServiceTile({ icon, title, sub, onPress }: { icon: IconName; title: string; sub: string; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${title}، ${sub}`}
       onPress={onPress}
-      style={({ pressed }) => ({
-        flex: 1,
-        borderRadius: 26,
-        padding: big ? 16 : 13,
-        justifyContent: 'space-between',
-        backgroundColor: dark ? colors.ink : tint ? colors.mintSoft : colors.card,
-        opacity: pressed ? 0.92 : 1,
-      })}>
-      <View
-        style={{
-          width: big ? 44 : 36,
-          height: big ? 44 : 36,
-          borderRadius: big ? 15 : 12,
-          backgroundColor: dark ? colors.mint : colors.card,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}>
-        <Icon name={icon} size={big ? 22 : 19} color={dark ? '#fff' : tint ? colors.mint : colors.ink} strokeWidth={1.8} />
+      style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 8, paddingVertical: 14, paddingHorizontal: 8, borderRadius: 22, backgroundColor: colors.card, opacity: pressed ? 0.9 : 1 })}>
+      <View style={{ width: 44, height: 44, borderRadius: 15, backgroundColor: colors.mintSoft, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={21} color={colors.mint} strokeWidth={1.8} />
       </View>
-      <View style={{ gap: big ? 4 : 0 }}>
-        <Txt style={{ fontFamily: fonts.display, fontSize: big ? 19 : 14, lineHeight: big ? 27 : 21, color: dark ? '#fff' : colors.ink }}>{title}</Txt>
-        <Txt variant="small" numberOfLines={big ? 3 : 1} style={{ color: dark ? colors.onInkMuted : colors.ink2, fontSize: big ? 11.5 : 10.5 }}>{sub}</Txt>
+      <View style={{ alignItems: 'center' }}>
+        <Txt variant="bodyBold" style={{ fontSize: 13.5, textAlign: 'center' }}>{title}</Txt>
+        <Txt variant="small" numberOfLines={2} style={{ fontSize: 10.5, lineHeight: 15, textAlign: 'center' }}>{sub}</Txt>
       </View>
-      {big ? (
-        <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="arrow" size={16} color={colors.ink} strokeWidth={2.2} />
-        </View>
-      ) : null}
+    </Pressable>
+  );
+}
+
+/** The one place on the home screen to send a prescription photo. */
+function PrescriptionCard() {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="عندك روشتة؟ صوّرها"
+      onPress={() => router.push('/prescription')}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, backgroundColor: colors.ink, borderRadius: 22, opacity: pressed ? 0.92 : 1 })}>
+      <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name="camera" size={20} color="#fff" strokeWidth={1.8} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Txt variant="bodyBold" style={{ color: '#fff' }}>عندك روشتة؟</Txt>
+        <Txt variant="small" style={{ color: colors.onInkMuted }}>صوّرها، وإحنا نقولك التحاليل اللي فيها وفين أرخص.</Txt>
+      </View>
+      <View style={{ height: 34, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }}>
+        <Txt style={{ fontFamily: fonts.bodyBold, fontSize: 12 }}>صوّر</Txt>
+      </View>
+    </Pressable>
+  );
+}
+
+/** White row card: icon, title and one line, chevron. */
+function LinkCard({ icon, title, sub, onPress }: { icon: IconName; title: string; sub: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, backgroundColor: colors.card, borderRadius: 22, opacity: pressed ? 0.9 : 1 })}>
+      <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: colors.mintSoft, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={20} color={colors.mint} strokeWidth={1.8} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Txt variant="bodyBold">{title}</Txt>
+        <Txt variant="small">{sub}</Txt>
+      </View>
+      <Icon name="chevron" size={18} color={colors.muted} />
     </Pressable>
   );
 }
@@ -236,9 +253,10 @@ function CheckupCard({ c, test }: { c: Checkup; test?: Test }) {
   const total = c.every_months * 30.4;
   const overdue = days < 0;
   return (
-    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 24, padding: 14 }, shadow(1)]}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 22, padding: 14 }}>
       <Ring
-        size={68}
+        size={56}
+        stroke={6}
         progress={overdue ? 1 : 1 - days / total}
         value={overdue ? '!' : arNum(days)}
         unit={overdue ? 'متأخر' : 'يوم'}
@@ -246,7 +264,7 @@ function CheckupCard({ c, test }: { c: Checkup; test?: Test }) {
         track={overdue ? colors.dangerSoft : colors.mintSoft}
       />
       <View style={{ flex: 1, gap: 1 }}>
-        <Txt variant="small" style={{ color: colors.mintText, fontFamily: fonts.bodyBold }}>تذكير · {c.is_self ? 'ليك' : c.member_name}</Txt>
+        <Txt variant="small" style={{ color: colors.mintText, fontFamily: fonts.bodyBold }}>{c.is_self ? 'ليك' : c.member_name}</Txt>
         <Txt variant="heading" numberOfLines={1}>{c.test_name}</Txt>
         <Txt variant="small" numberOfLines={2}>{overdue ? dueLabel(days) : `المعاد ${dateAr(c.next_due_on)}`} · {everyLabel(c.every_months)}</Txt>
       </View>
